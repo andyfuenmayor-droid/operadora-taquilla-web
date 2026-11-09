@@ -474,7 +474,14 @@ export const AgencyCycleHistoryTab: React.FC = () => {
       let yaEnPs = false;
       if (pbRef && pbRef !== 'N/A') {
         for (const psRef of psRefKeys) {
-          if (psRef === pbRef || psRef.includes(pbRef) || (pbRef.length >= 4 && psRef.includes(pbRef))) {
+          if (
+            psRef === pbRef ||
+            psRef === `REF: ${pbRef}` ||
+            psRef.startsWith(`REF: ${pbRef} `) ||
+            psRef.startsWith(`REF: ${pbRef}[`) ||
+            psRef.endsWith(`REF: ${pbRef}`) ||
+            (pbRef.length >= 6 && psRef.includes(pbRef))
+          ) {
             yaEnPs = true;
             break;
           }
