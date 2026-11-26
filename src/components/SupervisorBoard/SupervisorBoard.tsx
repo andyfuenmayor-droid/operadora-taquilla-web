@@ -3,12 +3,12 @@ import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../context/AuthContext';
 import type { BankPayment } from '../../types';
 import { formatCurrency, getTodayDateString, formatTime, formatMoney, normalizarMoneda } from '../../utils/formatters';
-import { 
-  CheckCircle2, 
-  XCircle, 
-  Clock, 
-  RefreshCw, 
-  Building2, 
+import {
+  CheckCircle2,
+  XCircle,
+  Clock,
+  RefreshCw,
+  Building2,
   Search,
   Truck,
   Wallet,
@@ -19,7 +19,11 @@ import {
   X,
   CreditCard,
   Trash2,
-  Ban
+  Ban,
+  Landmark,
+  KeyRound,
+  Calendar,
+  User as UserIcon,
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 
@@ -869,98 +873,97 @@ export const SupervisorBoard: React.FC = () => {
   );
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6 animate-fadeIn">
       {/* 1. Header Controls y Banner de Supervisión */}
-      <div className="flex flex-wrap items-center justify-between gap-4 bg-[#0D1B22] p-4 rounded-2xl border border-slate-800 shadow-xl">
+      <div className="flex flex-wrap items-center justify-between gap-4 bg-white dark:bg-zinc-900/70 p-4 rounded-2xl border border-slate-200/80 dark:border-white/10 shadow-xs transition-colors">
         <div>
-          <div className="flex items-center gap-2">
-            <h2 className="text-lg font-black text-white flex items-center gap-2">
-              Pizarra de Supervisión y Arqueo
-              <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping" />
+          <div className="flex items-center gap-2 flex-wrap">
+            <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-zinc-50 flex items-center gap-2">
+              <span>Pizarra de Supervisión y Arqueo</span>
+              <span className="w-2 h-2 rounded-full bg-emerald-500" />
             </h2>
             {isGrupo ? (
-              <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-purple-500/20 text-purple-400 border border-purple-500/30">
-                🤝 GRUPO: {user?.nombre || user?.grupo_nombre || agencyName}
+              <span className="px-2.5 py-0.5 rounded-md text-[10px] font-semibold bg-indigo-50 dark:bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 border border-indigo-200/80 dark:border-indigo-500/30">
+                GRUPO: {user?.nombre || user?.grupo_nombre || agencyName}
               </span>
             ) : (
-              <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
+              <span className="px-2.5 py-0.5 rounded-md text-[10px] font-semibold bg-slate-100 dark:bg-zinc-800 text-slate-700 dark:text-zinc-300 border border-slate-200/80 dark:border-white/10">
                 {agencyName || 'AGENCIA CENTRAL'}
               </span>
             )}
           </div>
-          <p className="text-xs text-slate-400 mt-0.5">
+          <p className="text-xs text-slate-500 dark:text-zinc-400 mt-0.5">
             {isGrupo
               ? 'Custodia de efectivo, transferencias bancarias y supervisión de agencias de la red'
               : 'Custodia de efectivo, confirmación de cajeros y entregas a cobrador de ruta'}
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2.5">
           {isGrupo && groupAgencies.length > 0 && (
-            <div className="flex items-center gap-2 bg-[#071217] border border-purple-500/40 px-3 py-1.5 rounded-xl">
-              <Building2 className="w-3.5 h-3.5 text-purple-400" />
-              <span className="text-[11px] font-bold text-purple-300">Agencia:</span>
+            <div className="flex items-center gap-2 bg-white dark:bg-zinc-950 border border-slate-200/80 dark:border-white/10 px-3 py-1.5 rounded-xl">
+              <Building2 className="w-3.5 h-3.5 text-slate-400" strokeWidth={1.5} />
               <select
                 value={selectedGroupAgency}
                 onChange={(e) => setSelectedGroupAgency(e.target.value)}
-                className="bg-transparent text-xs text-white focus:outline-none font-bold cursor-pointer"
+                className="bg-transparent text-xs text-slate-900 dark:text-zinc-50 focus:outline-none font-medium cursor-pointer"
               >
-                <option value="all" className="bg-slate-900 text-white">🌐 Todas ({groupAgencies.length})</option>
+                <option value="all" className="bg-white dark:bg-zinc-900">Todas ({groupAgencies.length})</option>
                 {groupAgencies.map((a) => (
-                  <option key={a.id} value={a.nombre_agencia} className="bg-slate-900 text-white">
-                    🏢 {a.nombre_agencia}
+                  <option key={a.id} value={a.nombre_agencia} className="bg-white dark:bg-zinc-900">
+                    {a.nombre_agencia}
                   </option>
                 ))}
               </select>
             </div>
           )}
 
-          <div className="flex items-center gap-2 bg-[#071217] border border-slate-700 px-3 py-1.5 rounded-xl">
-            <span className="text-[11px] font-bold text-slate-400">Fecha:</span>
+          <div className="flex items-center gap-2 bg-white dark:bg-zinc-950 border border-slate-200/80 dark:border-white/10 px-3 py-1.5 rounded-xl">
+            <Calendar className="w-3.5 h-3.5 text-slate-400" strokeWidth={1.5} />
             <input
               type="date"
               value={fecha}
               onChange={(e) => setFecha(e.target.value)}
-              className="bg-transparent text-xs text-white focus:outline-none font-mono font-bold"
+              className="bg-transparent text-xs text-slate-900 dark:text-zinc-50 focus:outline-none font-mono tabular-nums font-medium"
             />
           </div>
           <button
             onClick={fetchSupervisorData}
             disabled={loading}
-            className="flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200 transition-colors cursor-pointer disabled:opacity-50"
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white dark:bg-zinc-900 hover:bg-slate-50 dark:hover:bg-zinc-800 border border-slate-200/80 dark:border-white/10 text-xs font-medium text-slate-700 dark:text-zinc-200 transition-colors cursor-pointer disabled:opacity-50 shadow-xs"
           >
-            <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-emerald-400' : ''}`} />
+            <RefreshCw className={`w-3.5 h-3.5 text-slate-400 ${loading ? 'animate-spin text-indigo-600' : ''}`} strokeWidth={1.75} />
             <span>Actualizar</span>
           </button>
         </div>
       </div>
 
       {/* 2. Selector de Pestañas Principales de la Pizarra */}
-      <div className="flex border-b border-slate-800 overflow-x-auto gap-2 pb-1 scrollbar-none">
+      <div className="flex border-b border-slate-200/80 dark:border-white/10 overflow-x-auto gap-1.5 pb-2 scrollbar-none">
         <button
           onClick={() => setActiveTab('efectivo')}
-          className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
+          className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer whitespace-nowrap ${
             activeTab === 'efectivo'
-              ? 'bg-emerald-500 text-black shadow-lg shadow-emerald-500/20'
-              : 'text-slate-400 hover:text-white hover:bg-slate-800/60'
+              ? 'bg-indigo-600 text-white shadow-xs'
+              : 'text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-zinc-50 hover:bg-slate-100 dark:hover:bg-white/5'
           }`}
         >
-          <Truck className="w-4 h-4" />
-          <span>📦 Arqueo y Custodia (Cobrador)</span>
+          <Truck className="w-4 h-4" strokeWidth={1.75} />
+          <span>Arqueo y Custodia (Cobrador)</span>
         </button>
 
         <button
           onClick={() => setActiveTab('confirmaciones')}
-          className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
+          className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer whitespace-nowrap ${
             activeTab === 'confirmaciones'
-              ? 'bg-emerald-500 text-black shadow-lg shadow-emerald-500/20'
-              : 'text-slate-400 hover:text-white hover:bg-slate-800/60'
+              ? 'bg-indigo-600 text-white shadow-xs'
+              : 'text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-zinc-50 hover:bg-slate-100 dark:hover:bg-white/5'
           }`}
         >
-          <Wallet className="w-4 h-4" />
-          <span>💵 Confirmación de Efectivo (Cajeros)</span>
+          <Wallet className="w-4 h-4" strokeWidth={1.75} />
+          <span>Confirmación de Efectivo (Cajeros)</span>
           {pendientesCajerosCount > 0 && (
-            <span className="ml-1 px-1.5 py-0.2 rounded-full text-[10px] font-black bg-amber-400 text-black">
+            <span className={`ml-1 px-1.5 py-0.5 rounded-md text-[10px] font-mono tabular-nums font-bold ${activeTab === 'confirmaciones' ? 'bg-indigo-500 text-white' : 'bg-rose-50 dark:bg-rose-500/15 text-rose-600 dark:text-rose-400'}`}>
               {pendientesCajerosCount}
             </span>
           )}
@@ -968,16 +971,16 @@ export const SupervisorBoard: React.FC = () => {
 
         <button
           onClick={() => setActiveTab('bancos')}
-          className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
+          className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer whitespace-nowrap ${
             activeTab === 'bancos'
-              ? 'bg-emerald-500 text-black shadow-lg shadow-emerald-500/20'
-              : 'text-slate-400 hover:text-white hover:bg-slate-800/60'
+              ? 'bg-indigo-600 text-white shadow-xs'
+              : 'text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-zinc-50 hover:bg-slate-100 dark:hover:bg-white/5'
           }`}
         >
-          <CreditCard className="w-4 h-4" />
-          <span>🏛️ Transferencias Bancarias</span>
+          <CreditCard className="w-4 h-4" strokeWidth={1.75} />
+          <span>Transferencias Bancarias</span>
           {pendientesBancoCount > 0 && (
-            <span className="ml-1 px-1.5 py-0.2 rounded-full text-[10px] font-black bg-sky-400 text-black">
+            <span className={`ml-1 px-1.5 py-0.5 rounded-md text-[10px] font-mono tabular-nums font-bold ${activeTab === 'bancos' ? 'bg-indigo-500 text-white' : 'bg-slate-200 dark:bg-zinc-800 text-slate-700 dark:text-zinc-200'}`}>
               {pendientesBancoCount}
             </span>
           )}
@@ -985,14 +988,14 @@ export const SupervisorBoard: React.FC = () => {
 
         <button
           onClick={() => setActiveTab('agencias')}
-          className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
+          className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer whitespace-nowrap ${
             activeTab === 'agencias'
-              ? 'bg-emerald-500 text-black shadow-lg shadow-emerald-500/20'
-              : 'text-slate-400 hover:text-white hover:bg-slate-800/60'
+              ? 'bg-indigo-600 text-white shadow-xs'
+              : 'text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-zinc-50 hover:bg-slate-100 dark:hover:bg-white/5'
           }`}
         >
-          <Building2 className="w-4 h-4" />
-          <span>📊 Balance de Agencias y Cierres</span>
+          <Building2 className="w-4 h-4" strokeWidth={1.75} />
+          <span>Balance de Agencias y Cierres</span>
         </button>
       </div>
 
@@ -1001,46 +1004,47 @@ export const SupervisorBoard: React.FC = () => {
       {/* ------------------------------------------------------------- */}
       {activeTab === 'efectivo' && (
         <div className="space-y-6 animate-fadeIn">
-          {/* Comprobante PIN Activo (si se generó una entrega reciente) */}
+          {/* Comprobante PIN Activo */}
           {activePinVoucher && (
-            <div className="bg-gradient-to-r from-emerald-950/90 via-[#0D1B22] to-sky-950/90 border-2 border-emerald-500 rounded-3xl p-6 shadow-2xl relative text-center">
+            <div className="bg-slate-950 text-white border border-slate-800 rounded-2xl p-6 shadow-sm relative text-center">
               <button
                 onClick={() => setActivePinVoucher(null)}
-                className="absolute top-4 right-4 p-2 text-slate-400 hover:text-white rounded-xl bg-slate-800 transition-colors cursor-pointer"
+                className="absolute top-4 right-4 p-2 text-slate-400 hover:text-white rounded-xl bg-white/5 hover:bg-white/10 transition-colors cursor-pointer"
               >
-                <X className="w-4 h-4" />
+                <X className="w-4 h-4" strokeWidth={1.75} />
               </button>
 
               <div className="flex items-center justify-between mb-2">
-                <span className="text-base font-extrabold text-emerald-400 flex items-center gap-2">
-                  <Truck className="w-5 h-5 text-emerald-400" />
-                  Comprobante de Entrega a Cobrador
+                <span className="text-sm font-semibold text-white flex items-center gap-2">
+                  <Truck className="w-4 h-4 text-indigo-400" strokeWidth={1.75} />
+                  <span>Comprobante de Entrega a Cobrador</span>
                 </span>
-                <span className="bg-emerald-500/20 text-emerald-400 px-3 py-0.5 rounded-md text-xs font-black border border-emerald-500/30 animate-pulse">
+                <span className="bg-emerald-500/15 text-emerald-400 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border border-emerald-500/30">
                   PIN ACTIVO
                 </span>
               </div>
 
-              <p className="text-xs text-slate-300 mt-1 max-w-lg mx-auto">
+              <p className="text-xs text-slate-400 mt-1 max-w-lg mx-auto">
                 Díctale este PIN de 6 dígitos al Cobrador de Ruta para que valide la recepción del dinero en su portal:
               </p>
 
-              <div className="bg-slate-900 border-2 border-emerald-400 rounded-2xl py-4 px-6 max-w-sm mx-auto my-4 shadow-xl">
-                <span className="text-[10px] text-emerald-400 font-bold uppercase tracking-widest block">
-                  🔢 CÓDIGO PIN DE VALIDACIÓN
+              <div className="bg-white/5 border border-white/15 rounded-2xl py-4 px-6 max-w-sm mx-auto my-4">
+                <span className="text-[10px] text-indigo-300 font-semibold uppercase tracking-widest flex items-center justify-center gap-1.5 mb-1">
+                  <KeyRound className="w-3 h-3" strokeWidth={1.75} />
+                  <span>CÓDIGO PIN DE VALIDACIÓN</span>
                 </span>
-                <span className="text-4xl sm:text-5xl font-black font-mono tracking-[0.25em] text-white">
+                <span className="text-4xl sm:text-5xl font-bold font-mono tabular-nums tracking-[0.25em] text-white">
                   {activePinVoucher.pin}
                 </span>
               </div>
 
-              <div className="grid grid-cols-2 gap-2 text-xs text-slate-300 max-w-md mx-auto bg-slate-900/60 p-3 rounded-xl border border-slate-800">
-                <div className="text-left">🏢 <b>Agencia:</b> {activePinVoucher.agencia}</div>
-                <div className="text-right">📅 <b>Fecha:</b> {activePinVoucher.fecha}</div>
-                <div className="text-left">🛵 <b>Cobrador:</b> <span className="text-sky-400 font-bold">{activePinVoucher.cobradorNombre}</span></div>
+              <div className="grid grid-cols-2 gap-2 text-xs text-slate-300 max-w-md mx-auto bg-white/5 p-3 rounded-xl border border-white/10">
+                <div className="text-left"><b className="text-slate-400 font-medium">Agencia:</b> {activePinVoucher.agencia}</div>
+                <div className="text-right"><b className="text-slate-400 font-medium">Fecha:</b> <span className="font-mono">{activePinVoucher.fecha}</span></div>
+                <div className="text-left"><b className="text-slate-400 font-medium">Cobrador:</b> <span className="text-indigo-300 font-semibold">{activePinVoucher.cobradorNombre}</span></div>
                 <div className="text-right">
-                  💰 <b>Monto:</b>{' '}
-                  <span className="text-emerald-400 font-black font-mono">
+                  <b className="text-slate-400 font-medium">Monto:</b>{' '}
+                  <span className="text-white font-bold font-mono tabular-nums">
                     {formatMoney(activePinVoucher.monto, activePinVoucher.moneda)}
                   </span>
                 </div>
@@ -1049,14 +1053,14 @@ export const SupervisorBoard: React.FC = () => {
               <div className="mt-4 flex items-center justify-center gap-3">
                 <button
                   onClick={() => handleCopyPin(activePinVoucher.pin)}
-                  className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200 transition-colors cursor-pointer"
+                  className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-medium text-white transition-colors cursor-pointer"
                 >
                   {copiedPin ? <Check className="w-4 h-4 text-emerald-400" /> : <Copy className="w-4 h-4" />}
                   <span>{copiedPin ? 'PIN Copiado' : 'Copiar PIN'}</span>
                 </button>
                 <button
                   onClick={() => setActivePinVoucher(null)}
-                  className="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-xs font-black text-black transition-colors cursor-pointer"
+                  className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-semibold text-white transition-colors cursor-pointer"
                 >
                   Listo / Cerrar
                 </button>
@@ -1066,16 +1070,14 @@ export const SupervisorBoard: React.FC = () => {
 
           {/* Tarjetas de Resumen Operativo de Efectivo por Moneda */}
           <div className="space-y-3">
-            <div className="flex items-center justify-between">
-              <div>
-                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-300 flex items-center gap-2">
-                  <Wallet className="w-4 h-4 text-emerald-400" />
-                  Control de Efectivo en Caja y Entregas a Cobrador
-                </h3>
-                <p className="text-[11px] text-slate-400 mt-0.5">
-                  Movimientos independientes de efectivo recibido de cajeros y despachos a cobrador
-                </p>
-              </div>
+            <div>
+              <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-900 dark:text-zinc-50 flex items-center gap-2">
+                <Wallet className="w-4 h-4 text-slate-400 dark:text-zinc-400" strokeWidth={1.5} />
+                <span>Control de Efectivo en Caja y Entregas a Cobrador</span>
+              </h3>
+              <p className="text-[11px] text-slate-500 dark:text-zinc-400 mt-0.5">
+                Movimientos independientes de efectivo recibido de cajeros y despachos a cobrador
+              </p>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -1087,80 +1089,76 @@ export const SupervisorBoard: React.FC = () => {
                 return (
                   <div
                     key={mon}
-                    className="bg-[#0D1B22] border border-slate-800 rounded-2xl p-5 shadow-lg space-y-3 relative overflow-hidden"
+                    className="bg-white dark:bg-zinc-900/70 border border-slate-200/80 dark:border-white/10 rounded-2xl p-5 shadow-xs space-y-3 transition-colors"
                   >
-                    <div className="flex items-center justify-between text-slate-400 text-xs border-b border-slate-800/80 pb-2">
-                      <span className="font-extrabold text-white flex items-center gap-1.5">
-                        <span className={`w-2.5 h-2.5 rounded-full ${hasCashInBox ? 'bg-emerald-400' : 'bg-slate-500'}`} />
-                        Efectivo {mon}
+                    <div className="flex items-center justify-between text-xs border-b border-slate-200/80 dark:border-white/10 pb-2.5">
+                      <span className="font-bold text-slate-900 dark:text-zinc-50 flex items-center gap-1.5">
+                        <span className={`w-2 h-2 rounded-full ${hasCashInBox ? 'bg-emerald-500' : 'bg-slate-400'}`} />
+                        <span>Efectivo {mon}</span>
                       </span>
-                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-800 text-slate-300 border border-slate-700 font-mono">
+                      <span className="px-2 py-0.5 rounded-md text-[10px] font-medium bg-slate-100 dark:bg-zinc-800 text-slate-600 dark:text-zinc-300 border border-slate-200/80 dark:border-white/10 font-mono">
                         {agencyName}
                       </span>
                     </div>
 
-                    <div className="grid grid-cols-1 gap-2.5">
-                      {/* 0. TARJETA PRINCIPAL: EFECTIVO DISPONIBLE EN CAJA */}
-                      <div className="bg-gradient-to-br from-[#0B221A] to-[#071714] p-3.5 rounded-xl border border-emerald-500/40 shadow-inner flex items-center justify-between">
+                    <div className="space-y-2">
+                      <div className="bg-slate-950 text-white p-3.5 rounded-xl border border-slate-800 flex items-center justify-between">
                         <div>
-                          <div className="text-[10px] font-extrabold text-emerald-300/80 uppercase tracking-wider flex items-center gap-1">
-                            <span>🏦</span>
+                          <div className="text-[10px] font-medium text-slate-400 uppercase tracking-wider flex items-center gap-1">
+                            <Landmark className="w-3 h-3 text-indigo-400" strokeWidth={1.75} />
                             <span>Efectivo Disponible en Caja</span>
                           </div>
-                          <div className="text-2xl font-black font-mono text-emerald-400 mt-0.5 tracking-tight">
+                          <div className="text-2xl font-bold font-mono tabular-nums tracking-tight text-white mt-0.5">
                             {formatMoney(saldoEnCaja, mon)}
                           </div>
-                          <div className="text-[10px] text-emerald-300/60 font-sans mt-0.5">
+                          <div className="text-[10px] text-slate-400 mt-0.5">
                             {hasCashInBox ? 'Disponible para despacho a cobrador' : 'Caja al día / Sin efectivo en custodia'}
                           </div>
                         </div>
-                        <span className="text-[10px] font-bold text-emerald-300 bg-emerald-500/20 px-2.5 py-1 rounded-lg border border-emerald-500/40 font-mono">
-                          🟢 En Caja
+                        <span className="text-[10px] font-semibold text-emerald-400 bg-emerald-500/15 px-2.5 py-1 rounded-full border border-emerald-500/30">
+                          En Caja
                         </span>
                       </div>
 
-                      {/* 1. Recibido de Cajeros (Confirmado) */}
-                      <div className="bg-[#071217] p-3 rounded-xl border border-slate-800 flex items-center justify-between">
+                      <div className="bg-slate-50 dark:bg-zinc-950/60 p-3 rounded-xl border border-slate-200/80 dark:border-white/10 flex items-center justify-between">
                         <div>
-                          <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
-                            💵 Recibido Cajeros (Confirmado)
+                          <div className="text-[10px] font-medium text-slate-500 dark:text-zinc-400 uppercase tracking-wider">
+                            Recibido Cajeros (Confirmado)
                           </div>
-                          <div className="text-lg font-black font-mono text-slate-200 mt-0.5">
+                          <div className="text-base font-bold font-mono tabular-nums text-slate-900 dark:text-zinc-50 mt-0.5">
                             {formatMoney(met.entradas, mon)}
                           </div>
                         </div>
-                        <span className="text-[10px] font-bold text-emerald-400 bg-emerald-500/10 px-2.5 py-1 rounded-lg border border-emerald-500/20">
-                          🟢 Confirmado
+                        <span className="text-[10px] font-semibold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-500/15 px-2 py-0.5 rounded-full border border-emerald-200 dark:border-emerald-500/30">
+                          Confirmado
                         </span>
                       </div>
 
-                      {/* 2. Entregado a Cobrador */}
-                      <div className="bg-[#071217] p-3 rounded-xl border border-slate-800 flex items-center justify-between">
+                      <div className="bg-slate-50 dark:bg-zinc-950/60 p-3 rounded-xl border border-slate-200/80 dark:border-white/10 flex items-center justify-between">
                         <div>
-                          <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
-                            🛵 Entregado a Cobrador (con PIN)
+                          <div className="text-[10px] font-medium text-slate-500 dark:text-zinc-400 uppercase tracking-wider">
+                            Entregado a Cobrador (con PIN)
                           </div>
-                          <div className="text-lg font-black font-mono text-sky-400 mt-0.5">
+                          <div className="text-base font-bold font-mono tabular-nums text-slate-900 dark:text-zinc-50 mt-0.5">
                             {formatMoney(met.entregas, mon)}
                           </div>
                         </div>
-                        <span className="text-[10px] font-bold text-sky-400 bg-sky-500/10 px-2.5 py-1 rounded-lg border border-sky-500/20">
-                          🛵 En Ruta
+                        <span className="text-[10px] font-semibold text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-500/15 px-2 py-0.5 rounded-full border border-indigo-200 dark:border-indigo-500/30">
+                          En Ruta
                         </span>
                       </div>
 
-                      {/* 3. Pendiente por Confirmar (si tiene) */}
                       {met.pendientes > 0 && (
-                        <div className="bg-[#071217] p-2.5 rounded-xl border border-amber-500/20 flex items-center justify-between">
+                        <div className="bg-slate-50 dark:bg-zinc-950/60 p-2.5 rounded-xl border border-slate-200/80 dark:border-white/10 flex items-center justify-between">
                           <div>
-                            <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
-                              ⏳ Pendiente por Confirmar (Cajeros)
+                            <div className="text-[10px] font-medium text-slate-500 dark:text-zinc-400 uppercase tracking-wider">
+                              Pendiente por Confirmar (Cajeros)
                             </div>
-                            <div className="text-sm font-black font-mono text-amber-400 mt-0.5">
+                            <div className="text-sm font-bold font-mono tabular-nums text-slate-900 dark:text-zinc-50 mt-0.5">
                               {formatMoney(met.pendientes, mon)}
                             </div>
                           </div>
-                          <span className="text-[10px] font-bold text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded-md border border-amber-500/20">
+                          <span className="text-[10px] font-semibold text-slate-600 dark:text-zinc-300 bg-white dark:bg-zinc-900 px-2 py-0.5 rounded-full border border-slate-200 dark:border-white/10">
                             Por Validar
                           </span>
                         </div>
@@ -1173,25 +1171,25 @@ export const SupervisorBoard: React.FC = () => {
           </div>
 
           {/* Formulario: Realizar Entrega a Cobrador de Ruta */}
-          <div className="bg-[#0D1B22] border border-slate-800 rounded-2xl p-5 shadow-xl space-y-4">
-            <div className="border-b border-slate-800 pb-2 flex items-center justify-between">
-              <div>
-                <h3 className="text-sm font-bold uppercase tracking-wider text-white flex items-center gap-2">
-                  <Truck className="w-4 h-4 text-emerald-400" />
-                  Entregar Efectivo a Cobrador de Ruta (Generar PIN)
-                </h3>
-                <p className="text-xs text-slate-400 mt-0.5">
-                  Registra la entrega física del dinero al cobrador y genera el PIN de 6 dígitos para su liquidación.
-                </p>
-              </div>
+          <div className="bg-white dark:bg-zinc-900/70 border border-slate-200/80 dark:border-white/10 rounded-2xl p-5 shadow-xs space-y-4">
+            <div className="border-b border-slate-200/80 dark:border-white/10 pb-3">
+              <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-900 dark:text-zinc-50 flex items-center gap-2">
+                <Truck className="w-4 h-4 text-slate-400 dark:text-zinc-400" strokeWidth={1.5} />
+                <span>Entregar Efectivo a Cobrador de Ruta (Generar PIN)</span>
+              </h3>
+              <p className="text-xs text-slate-500 dark:text-zinc-400 mt-0.5">
+                Registra la entrega física del dinero al cobrador y genera el PIN de 6 dígitos para su liquidación.
+              </p>
             </div>
 
             {entregaMsg && (
-              <div className={`p-3 rounded-xl text-xs flex items-center gap-2 ${
-                entregaMsg.type === 'success' 
-                  ? 'bg-emerald-500/10 border border-emerald-500/20 text-emerald-400'
-                  : 'bg-rose-500/10 border border-rose-500/20 text-rose-400'
-              }`}>
+              <div
+                className={`p-3 rounded-xl text-xs flex items-center gap-2 border ${
+                  entregaMsg.type === 'success'
+                    ? 'bg-emerald-50 dark:bg-emerald-500/10 border-emerald-200 dark:border-emerald-500/30 text-emerald-700 dark:text-emerald-400'
+                    : 'bg-rose-50 dark:bg-rose-500/10 border-rose-200 dark:border-rose-500/30 text-rose-700 dark:text-rose-400'
+                }`}
+              >
                 {entregaMsg.type === 'success' ? <CheckCircle2 className="w-4 h-4 shrink-0" /> : <AlertCircle className="w-4 h-4 shrink-0" />}
                 <span>{entregaMsg.text}</span>
               </div>
@@ -1199,58 +1197,55 @@ export const SupervisorBoard: React.FC = () => {
 
             <form onSubmit={handleEntregarCobrador} className="space-y-4">
               <div className={`grid grid-cols-1 sm:grid-cols-2 ${isGrupo ? 'lg:grid-cols-5' : 'lg:grid-cols-4'} gap-3`}>
-                {/* 0. Selector de Agencia (Rol Grupo) */}
                 {isGrupo && groupAgencies.length > 0 && (
                   <div>
-                    <label className="block text-[11px] font-semibold text-purple-300 mb-1">
+                    <label className="block text-xs font-medium text-slate-600 dark:text-zinc-400 mb-1.5">
                       Agencia de Origen *
                     </label>
                     <select
                       value={agenciaEntrega || groupAgencies[0]?.nombre_agencia || ''}
                       onChange={(e) => setAgenciaEntrega(e.target.value)}
-                      className="w-full bg-[#071217] border border-purple-500/40 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-purple-400 font-bold cursor-pointer"
+                      className="w-full bg-white dark:bg-zinc-950 border border-slate-200/80 dark:border-white/10 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-zinc-50 focus:outline-none focus:border-indigo-600 font-medium cursor-pointer"
                     >
                       {groupAgencies.map((a) => (
-                        <option key={a.id} value={a.nombre_agencia} className="bg-slate-900 text-white">
-                          🏢 {a.nombre_agencia}
+                        <option key={a.id} value={a.nombre_agencia}>
+                          {a.nombre_agencia}
                         </option>
                       ))}
                     </select>
                   </div>
                 )}
 
-                {/* 1. Selector de Cobrador */}
                 <div>
-                  <label className="block text-[11px] font-semibold text-slate-400 mb-1">
+                  <label className="block text-xs font-medium text-slate-600 dark:text-zinc-400 mb-1.5">
                     Cobrador de Ruta *
                   </label>
                   <select
                     value={selectedCobradorId}
                     onChange={(e) => setSelectedCobradorId(e.target.value)}
                     required
-                    className="w-full bg-[#071217] border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500 font-semibold cursor-pointer"
+                    className="w-full bg-white dark:bg-zinc-950 border border-slate-200/80 dark:border-white/10 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-zinc-50 focus:outline-none focus:border-indigo-600 font-medium cursor-pointer"
                   >
                     {cobradoresList.length === 0 ? (
                       <option value="">No hay cobradores activos</option>
                     ) : (
                       cobradoresList.map((c) => (
                         <option key={c.id} value={c.id}>
-                          🛵 {c.nombre} (@{c.usuario})
+                          {c.nombre} (@{c.usuario})
                         </option>
                       ))
                     )}
                   </select>
                 </div>
 
-                {/* 2. Selector de Moneda */}
                 <div>
-                  <label className="block text-[11px] font-semibold text-slate-400 mb-1">
+                  <label className="block text-xs font-medium text-slate-600 dark:text-zinc-400 mb-1.5">
                     Moneda *
                   </label>
                   <select
                     value={monedaEntrega}
                     onChange={(e) => setMonedaEntrega(e.target.value)}
-                    className="w-full bg-[#071217] border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500 font-bold cursor-pointer"
+                    className="w-full bg-white dark:bg-zinc-950 border border-slate-200/80 dark:border-white/10 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-zinc-50 focus:outline-none focus:border-indigo-600 font-semibold cursor-pointer"
                   >
                     {assignedCurrencies.map((m) => (
                       <option key={m} value={m}>{m}</option>
@@ -1258,10 +1253,9 @@ export const SupervisorBoard: React.FC = () => {
                   </select>
                 </div>
 
-                {/* 3. Monto a Entregar */}
                 <div>
-                  <div className="flex justify-between items-center mb-1">
-                    <label className="text-[11px] font-semibold text-slate-400">
+                  <div className="flex justify-between items-center mb-1.5">
+                    <label className="text-xs font-medium text-slate-600 dark:text-zinc-400">
                       Monto a Entregar *
                     </label>
                     {(() => {
@@ -1272,9 +1266,9 @@ export const SupervisorBoard: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => setMontoEntrega(saldoEnCaja)}
-                          className="text-[10px] text-emerald-400 hover:underline font-bold cursor-pointer"
+                          className="text-[10px] text-indigo-600 dark:text-indigo-400 hover:underline font-semibold cursor-pointer font-mono"
                         >
-                          Llenar Disponible: {formatMoney(saldoEnCaja, monedaEntrega)}
+                          Disponible: {formatMoney(saldoEnCaja, monedaEntrega)}
                         </button>
                       );
                     })()}
@@ -1287,13 +1281,12 @@ export const SupervisorBoard: React.FC = () => {
                     value={montoEntrega}
                     onChange={(e) => setMontoEntrega(e.target.value === '' ? '' : parseFloat(e.target.value))}
                     placeholder="0.00"
-                    className="w-full bg-[#071217] border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500 font-mono font-bold"
+                    className="w-full bg-white dark:bg-zinc-950 border border-slate-200/80 dark:border-white/10 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-zinc-50 focus:outline-none focus:border-indigo-600 font-mono tabular-nums font-bold"
                   />
                 </div>
 
-                {/* 4. Observación / Nota */}
                 <div>
-                  <label className="block text-[11px] font-semibold text-slate-400 mb-1">
+                  <label className="block text-xs font-medium text-slate-600 dark:text-zinc-400 mb-1.5">
                     Observación / Referencia
                   </label>
                   <input
@@ -1301,7 +1294,7 @@ export const SupervisorBoard: React.FC = () => {
                     value={notaEntrega}
                     onChange={(e) => setNotaEntrega(e.target.value)}
                     placeholder={`Entrega caja ${agencyName}`}
-                    className="w-full bg-[#071217] border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500"
+                    className="w-full bg-white dark:bg-zinc-950 border border-slate-200/80 dark:border-white/10 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-zinc-50 focus:outline-none focus:border-indigo-600"
                   />
                 </div>
               </div>
@@ -1309,22 +1302,22 @@ export const SupervisorBoard: React.FC = () => {
               <button
                 type="submit"
                 disabled={submittingEntrega}
-                className="w-full bg-emerald-500 hover:bg-emerald-400 text-black font-black py-3 px-4 rounded-xl text-xs sm:text-sm tracking-wider uppercase transition-all flex items-center justify-center gap-2 shadow-lg shadow-emerald-500/20 cursor-pointer disabled:opacity-50"
+                className="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-semibold py-2.5 px-4 rounded-xl text-xs sm:text-sm transition-all flex items-center justify-center gap-2 shadow-xs cursor-pointer disabled:opacity-50"
               >
-                <Truck className="w-4 h-4" />
-                <span>{submittingEntrega ? 'GENERANDO PIN...' : '🚀 ENTREGAR A COBRADOR Y GENERAR PIN'}</span>
+                <Truck className="w-4 h-4" strokeWidth={1.75} />
+                <span>{submittingEntrega ? 'Generando PIN...' : 'Entregar a Cobrador y Generar PIN'}</span>
               </button>
             </form>
           </div>
 
           {/* Historial de Entregas Realizadas a Cobrador */}
-          <div className="bg-[#0D1B22] border border-slate-800 rounded-2xl overflow-hidden shadow-xl">
-            <div className="p-4 border-b border-slate-800 flex items-center justify-between">
-              <h3 className="text-xs font-bold uppercase tracking-wider text-white flex items-center gap-2">
-                <Clock className="w-4 h-4 text-sky-400" />
-                Historial de Entregas a Cobrador ({entregasCobrador.length})
+          <div className="bg-white dark:bg-zinc-900/70 border border-slate-200/80 dark:border-white/10 rounded-2xl overflow-hidden shadow-xs">
+            <div className="p-4 border-b border-slate-200/80 dark:border-white/10 flex items-center justify-between">
+              <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-900 dark:text-zinc-50 flex items-center gap-2">
+                <Clock className="w-4 h-4 text-slate-400 dark:text-zinc-400" strokeWidth={1.5} />
+                <span>Historial de Entregas a Cobrador ({entregasCobrador.length})</span>
               </h3>
-              <span className="text-[11px] text-slate-400">
+              <span className="text-[11px] text-slate-500 dark:text-zinc-400">
                 Registros con PIN para validación en ruta
               </span>
             </div>
@@ -1332,7 +1325,7 @@ export const SupervisorBoard: React.FC = () => {
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
-                  <tr className="border-b border-slate-800 bg-[#071217] text-slate-400 font-bold uppercase tracking-wider">
+                  <tr className="border-b border-slate-200/80 dark:border-white/10 bg-slate-50/80 dark:bg-zinc-950/60 text-slate-500 dark:text-zinc-400 font-semibold uppercase tracking-wider text-[11px]">
                     <th className="py-3 px-4">Fecha</th>
                     <th className="py-3 px-4">Cobrador</th>
                     <th className="py-3 px-4">PIN / Token</th>
@@ -1341,10 +1334,10 @@ export const SupervisorBoard: React.FC = () => {
                     <th className="py-3 px-4 text-center">Acciones</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-800/60 font-mono">
+                <tbody className="divide-y divide-slate-100 dark:divide-white/5">
                   {entregasCobrador.length === 0 ? (
                     <tr>
-                      <td colSpan={6} className="py-8 text-center text-slate-500 font-sans">
+                      <td colSpan={6} className="py-8 text-center text-slate-500 dark:text-zinc-400">
                         No hay entregas a cobrador registradas aún.
                       </td>
                     </tr>
@@ -1358,41 +1351,41 @@ export const SupervisorBoard: React.FC = () => {
                       const isProcessing = processingEntregaId === row.id;
 
                       return (
-                        <tr key={row.id} className="hover:bg-slate-800/30 transition-colors">
-                          <td className="py-3 px-4 text-slate-300 font-sans">{row.fecha}</td>
-                          <td className="py-3 px-4 font-bold text-white font-sans">
-                            🛵 {row.cobrador_nombre || 'Cobrador Ruta'}
+                        <tr key={row.id} className="hover:bg-slate-50/80 dark:hover:bg-white/[0.03] transition-colors">
+                          <td className="py-3 px-4 font-mono tabular-nums text-slate-600 dark:text-zinc-300">{row.fecha}</td>
+                          <td className="py-3 px-4 font-semibold text-slate-900 dark:text-zinc-50">
+                            {row.cobrador_nombre || 'Cobrador Ruta'}
                           </td>
                           <td className="py-3 px-4">
-                            <span className="px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-700 text-sky-400 font-black text-sm tracking-widest">
+                            <span className="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-zinc-800 border border-slate-200/80 dark:border-white/10 text-indigo-600 dark:text-indigo-400 font-mono font-bold text-xs tracking-widest">
                               {pinOnly}
                             </span>
                           </td>
-                          <td className="py-3 px-4 text-right font-bold text-emerald-400">
+                          <td className="py-3 px-4 text-right font-mono tabular-nums font-semibold text-slate-900 dark:text-zinc-50">
                             {formatMoney(row.monto, row.moneda)}
                           </td>
-                          <td className="py-3 px-4 text-center font-sans">
+                          <td className="py-3 px-4 text-center">
                             {isAnulado ? (
-                              <span 
-                                className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-500/15 text-rose-400 border border-rose-500/30"
+                              <span
+                                className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-rose-50 dark:bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-500/30"
                                 title={row.motivo_rechazo || 'Entrega anulada'}
                               >
-                                <Ban className="w-3 h-3" />
+                                <Ban className="w-3 h-3" strokeWidth={1.75} />
                                 Anulado / Reversado
                               </span>
                             ) : isCobrado ? (
-                              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
-                                <CheckCircle2 className="w-3 h-3" />
+                              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 dark:bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-500/30">
+                                <CheckCircle2 className="w-3 h-3" strokeWidth={1.75} />
                                 Validado por Cobrador
                               </span>
                             ) : (
-                              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/15 text-amber-400 border border-amber-500/30 animate-pulse">
-                                <Clock className="w-3 h-3" />
-                                En Custodia / Pendiente Escaneo
+                              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 dark:bg-zinc-800 text-slate-600 dark:text-zinc-300 border border-slate-200 dark:border-white/10">
+                                <Clock className="w-3 h-3" strokeWidth={1.75} />
+                                En Custodia / Pendiente
                               </span>
                             )}
                           </td>
-                          <td className="py-3 px-4 text-center font-sans">
+                          <td className="py-3 px-4 text-center">
                             <div className="flex items-center justify-center gap-1.5">
                               <button
                                 onClick={() => {
@@ -1406,7 +1399,7 @@ export const SupervisorBoard: React.FC = () => {
                                   });
                                 }}
                                 title="Ver comprobante y PIN"
-                                className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-bold text-slate-200 transition-colors cursor-pointer"
+                                className="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-zinc-800 hover:bg-slate-200 dark:hover:bg-zinc-700 text-[11px] font-medium text-slate-700 dark:text-zinc-200 transition-colors cursor-pointer"
                               >
                                 Ver PIN
                               </button>
@@ -1416,10 +1409,10 @@ export const SupervisorBoard: React.FC = () => {
                                   <button
                                     onClick={() => handleManualValidateEntrega(row)}
                                     disabled={isProcessing}
-                                    title="Validar recepción manualmente (si el cobrador ya tiene el dinero)"
-                                    className="px-2 py-1 rounded-lg bg-emerald-600/20 hover:bg-emerald-600/40 text-emerald-400 border border-emerald-500/30 text-[11px] font-bold transition-colors cursor-pointer disabled:opacity-50 flex items-center gap-1"
+                                    title="Validar recepción manualmente"
+                                    className="px-2 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-[11px] font-semibold transition-colors cursor-pointer disabled:opacity-50 flex items-center gap-1"
                                   >
-                                    <Check className="w-3 h-3" />
+                                    <Check className="w-3 h-3" strokeWidth={1.75} />
                                     <span>Validar</span>
                                   </button>
 
@@ -1427,9 +1420,9 @@ export const SupervisorBoard: React.FC = () => {
                                     onClick={() => handleCancelEntrega(row)}
                                     disabled={isProcessing}
                                     title="Anular entrega y reintegrar saldo a custodia"
-                                    className="px-2 py-1 rounded-lg bg-rose-600/20 hover:bg-rose-600/40 text-rose-400 border border-rose-500/30 text-[11px] font-bold transition-colors cursor-pointer disabled:opacity-50 flex items-center gap-1"
+                                    className="px-2 py-1 rounded-lg bg-rose-50 dark:bg-rose-500/10 hover:bg-rose-100 dark:hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-500/30 text-[11px] font-semibold transition-colors cursor-pointer disabled:opacity-50 flex items-center gap-1"
                                   >
-                                    <Trash2 className="w-3 h-3" />
+                                    <Trash2 className="w-3 h-3" strokeWidth={1.75} />
                                     <span>Anular</span>
                                   </button>
                                 </>
@@ -1452,54 +1445,51 @@ export const SupervisorBoard: React.FC = () => {
       {/* ------------------------------------------------------------- */}
       {activeTab === 'confirmaciones' && (
         <div className="space-y-6 animate-fadeIn">
-          {/* Barra de Filtros */}
-          <div className="flex flex-wrap items-center justify-between gap-4 bg-[#0D1B22] p-4 rounded-2xl border border-slate-800">
+          <div className="flex flex-wrap items-center justify-between gap-4 bg-white dark:bg-zinc-900/70 p-4 rounded-2xl border border-slate-200/80 dark:border-white/10 shadow-xs">
             <div className="flex flex-wrap items-center gap-3">
-              {/* Filtro por Cajero */}
               <div className="flex items-center gap-2">
-                <Users className="w-4 h-4 text-sky-400" />
+                <Users className="w-4 h-4 text-slate-400 dark:text-zinc-400" strokeWidth={1.5} />
                 <select
                   value={filtroCajero}
                   onChange={(e) => setFiltroCajero(e.target.value)}
-                  className="bg-[#071217] border border-slate-700 rounded-xl px-3 py-1.5 text-xs text-white focus:outline-none focus:border-emerald-500 font-semibold cursor-pointer"
+                  className="bg-white dark:bg-zinc-950 border border-slate-200/80 dark:border-white/10 rounded-xl px-3 py-1.5 text-xs text-slate-900 dark:text-zinc-50 focus:outline-none focus:border-indigo-600 font-medium cursor-pointer"
                 >
-                  <option value="all">👥 TODOS LOS CAJEROS</option>
+                  <option value="all">Todos los cajeros</option>
                   {cashiersList.map((c) => (
                     <option key={c.id} value={c.id}>
-                      👤 {c.nombre}
+                      {c.nombre}
                     </option>
                   ))}
                 </select>
               </div>
 
-              {/* Filtro por Estado */}
-              <div className="flex items-center gap-1 bg-[#071217] p-1 rounded-xl border border-slate-700">
+              <div className="flex items-center gap-1 bg-slate-100 dark:bg-zinc-950 p-1 rounded-xl border border-slate-200/80 dark:border-white/10">
                 <button
                   onClick={() => setFiltroEstadoCajero('pendientes')}
-                  className={`px-3 py-1 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+                  className={`px-3 py-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
                     filtroEstadoCajero === 'pendientes'
-                      ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
-                      : 'text-slate-400 hover:text-white'
+                      ? 'bg-indigo-600 text-white'
+                      : 'text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-zinc-50'
                   }`}
                 >
-                  ⏳ Pendientes ({pendientesCajerosCount})
+                  Pendientes ({pendientesCajerosCount})
                 </button>
                 <button
                   onClick={() => setFiltroEstadoCajero('confirmados')}
-                  className={`px-3 py-1 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+                  className={`px-3 py-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
                     filtroEstadoCajero === 'confirmados'
-                      ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
-                      : 'text-slate-400 hover:text-white'
+                      ? 'bg-indigo-600 text-white'
+                      : 'text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-zinc-50'
                   }`}
                 >
-                  ✅ Confirmados
+                  Confirmados
                 </button>
                 <button
                   onClick={() => setFiltroEstadoCajero('todos')}
-                  className={`px-3 py-1 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+                  className={`px-3 py-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
                     filtroEstadoCajero === 'todos'
-                      ? 'bg-slate-700 text-white'
-                      : 'text-slate-400 hover:text-white'
+                      ? 'bg-indigo-600 text-white'
+                      : 'text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-zinc-50'
                   }`}
                 >
                   Todos ({cajeroPayments.length})
@@ -1507,23 +1497,22 @@ export const SupervisorBoard: React.FC = () => {
               </div>
             </div>
 
-            <span className="text-xs text-slate-400">
-              Valida el dinero físico entregado por cada cajero en 1 clic
+            <span className="text-xs text-slate-500 dark:text-zinc-400">
+              Valida el dinero físico entregado por cada cajero
             </span>
           </div>
 
-          {/* Tabla de Entregas de Cajeros */}
-          <div className="bg-[#0D1B22] border border-slate-800 rounded-2xl overflow-hidden shadow-xl">
-            <div className="p-4 border-b border-slate-800">
-              <h3 className="text-xs font-bold uppercase tracking-wider text-white">
-                📋 Relación de Entregas de Efectivo de Cajeros ({filteredCajeroPayments.length})
+          <div className="bg-white dark:bg-zinc-900/70 border border-slate-200/80 dark:border-white/10 rounded-2xl overflow-hidden shadow-xs">
+            <div className="p-4 border-b border-slate-200/80 dark:border-white/10">
+              <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-900 dark:text-zinc-50">
+                Relación de Entregas de Efectivo de Cajeros ({filteredCajeroPayments.length})
               </h3>
             </div>
 
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
-                  <tr className="border-b border-slate-800 bg-[#071217] text-slate-400 font-bold uppercase tracking-wider">
+                  <tr className="border-b border-slate-200/80 dark:border-white/10 bg-slate-50/80 dark:bg-zinc-950/60 text-slate-500 dark:text-zinc-400 font-semibold uppercase tracking-wider text-[11px]">
                     <th className="py-3 px-4">Fecha</th>
                     <th className="py-3 px-4">Cajero</th>
                     <th className="py-3 px-4">Concepto</th>
@@ -1532,10 +1521,10 @@ export const SupervisorBoard: React.FC = () => {
                     <th className="py-3 px-4 text-center">Acción Supervisor</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-800/60 font-mono">
+                <tbody className="divide-y divide-slate-100 dark:divide-white/5">
                   {filteredCajeroPayments.length === 0 ? (
                     <tr>
-                      <td colSpan={6} className="py-8 text-center text-slate-500 font-sans">
+                      <td colSpan={6} className="py-8 text-center text-slate-500 dark:text-zinc-400">
                         No hay entregas registradas para el filtro seleccionado.
                       </td>
                     </tr>
@@ -1546,56 +1535,59 @@ export const SupervisorBoard: React.FC = () => {
                       const isPend = !isConf && !isRech;
 
                       return (
-                        <tr key={p.id} className="hover:bg-slate-800/30 transition-colors">
-                          <td className="py-3 px-4 text-slate-300 font-sans">{p.fecha}</td>
-                          <td className="py-3 px-4 font-bold text-white font-sans">
-                            👤 {resolveCajeroName(p.cajero_id, p.nombre_cajero || p.cajero)}
+                        <tr key={p.id} className="hover:bg-slate-50/80 dark:hover:bg-white/[0.03] transition-colors">
+                          <td className="py-3 px-4 font-mono tabular-nums text-slate-600 dark:text-zinc-300">{p.fecha}</td>
+                          <td className="py-3 px-4 font-semibold text-slate-900 dark:text-zinc-50">
+                            <span className="inline-flex items-center gap-1.5">
+                              <UserIcon className="w-3.5 h-3.5 text-slate-400" strokeWidth={1.5} />
+                              <span>{resolveCajeroName(p.cajero_id, p.nombre_cajero || p.cajero)}</span>
+                            </span>
                           </td>
-                          <td className="py-3 px-4 text-slate-300 font-sans">{p.tipo_pago}</td>
-                          <td className="py-3 px-4 text-right font-bold text-emerald-400">
+                          <td className="py-3 px-4 text-slate-600 dark:text-zinc-300">{p.tipo_pago}</td>
+                          <td className="py-3 px-4 text-right font-mono tabular-nums font-semibold text-slate-900 dark:text-zinc-50">
                             {formatMoney(p.monto, p.moneda)}
                           </td>
-                          <td className="py-3 px-4 text-center font-sans">
+                          <td className="py-3 px-4 text-center">
                             {isConf ? (
-                              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
-                                <CheckCircle2 className="w-3 h-3" />
+                              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 dark:bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-500/30">
+                                <CheckCircle2 className="w-3 h-3" strokeWidth={1.75} />
                                 Confirmado por {p.supervisor_nombre || 'Supervisor'}
                               </span>
                             ) : isRech ? (
-                              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-500/15 text-rose-400 border border-rose-500/30">
-                                <XCircle className="w-3 h-3" />
+                              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-rose-50 dark:bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-500/30">
+                                <XCircle className="w-3 h-3" strokeWidth={1.75} />
                                 Rechazado
                               </span>
                             ) : (
-                              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/15 text-amber-400 border border-amber-500/30">
-                                <Clock className="w-3 h-3" />
+                              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 dark:bg-zinc-800 text-slate-600 dark:text-zinc-300 border border-slate-200 dark:border-white/10">
+                                <Clock className="w-3 h-3" strokeWidth={1.75} />
                                 Pendiente por Recibir
                               </span>
                             )}
                           </td>
-                          <td className="py-3 px-4 text-center font-sans">
+                          <td className="py-3 px-4 text-center">
                             {isPend ? (
                               <div className="flex items-center justify-center gap-1.5">
                                 <button
                                   disabled={processingId === p.id}
                                   onClick={() => handleConfirmCajeroPayment(p)}
-                                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-black text-[11px] font-bold transition-all cursor-pointer shadow-sm disabled:opacity-50"
+                                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-[11px] font-semibold transition-colors cursor-pointer shadow-xs disabled:opacity-50"
                                 >
-                                  <CheckCircle2 className="w-3 h-3" />
+                                  <CheckCircle2 className="w-3 h-3" strokeWidth={1.75} />
                                   <span>Confirmar</span>
                                 </button>
                                 <button
                                   disabled={processingId === p.id}
                                   onClick={() => handleRejectCajeroPayment(p)}
-                                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/30 text-[11px] font-bold transition-all cursor-pointer disabled:opacity-50"
+                                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-rose-50 dark:bg-rose-500/10 hover:bg-rose-100 dark:hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-500/30 text-[11px] font-semibold transition-colors cursor-pointer disabled:opacity-50"
                                 >
-                                  <XCircle className="w-3 h-3" />
+                                  <XCircle className="w-3 h-3" strokeWidth={1.75} />
                                   <span>Rechazar</span>
                                 </button>
                               </div>
                             ) : (
-                              <span className="text-[11px] text-slate-500">
-                                {isConf ? '✅ Recibido en Caja' : 'Rechazado'}
+                              <span className="text-[11px] text-slate-500 dark:text-zinc-400">
+                                {isConf ? 'Recibido en Caja' : 'Rechazado'}
                               </span>
                             )}
                           </td>
@@ -1615,79 +1607,77 @@ export const SupervisorBoard: React.FC = () => {
       {/* ------------------------------------------------------------- */}
       {activeTab === 'bancos' && (
         <div className="space-y-6 animate-fadeIn">
-          {/* Banner Informativo */}
-          <div className="bg-[#0D1B22] border border-sky-500/20 rounded-2xl p-4 shadow-lg flex items-center justify-between gap-3">
+          <div className="bg-white dark:bg-zinc-900/70 border border-slate-200/80 dark:border-white/10 rounded-2xl p-4 shadow-xs flex items-center justify-between gap-3">
             <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-xl bg-sky-500/10 border border-sky-500/20 flex items-center justify-center shrink-0">
-                <CreditCard className="w-5 h-5 text-sky-400" />
+              <div className="w-9 h-9 rounded-xl bg-slate-100 dark:bg-zinc-800 border border-slate-200/80 dark:border-white/10 flex items-center justify-center shrink-0">
+                <CreditCard className="w-4 h-4 text-slate-500 dark:text-zinc-400" strokeWidth={1.5} />
               </div>
               <div>
-                <h4 className="text-xs font-black uppercase tracking-wider text-white">
+                <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-900 dark:text-zinc-50">
                   Transferencias y Pagos Bancarios (Solo Vista Informativa)
                 </h4>
-                <p className="text-[11px] text-slate-400 mt-0.5">
-                  La validación y confirmación oficial de transferencias bancarias y puntos de venta es realizada por el <strong className="text-slate-200">Administrador en el CMS</strong>.
+                <p className="text-[11px] text-slate-500 dark:text-zinc-400 mt-0.5">
+                  La validación y confirmación oficial de transferencias bancarias y puntos de venta es realizada por el <strong className="text-slate-700 dark:text-zinc-200">Administrador en el CMS</strong>.
                 </p>
               </div>
             </div>
-            <span className="text-[10px] font-bold uppercase px-3 py-1 rounded-full bg-sky-500/10 text-sky-400 border border-sky-500/20 hidden sm:inline-block">
+            <span className="text-[10px] font-semibold uppercase px-3 py-1 rounded-full bg-slate-100 dark:bg-zinc-800 text-slate-600 dark:text-zinc-300 border border-slate-200/80 dark:border-white/10 hidden sm:inline-block">
               Gestión Admin
             </span>
           </div>
 
-          <div className="bg-[#0D1B22] border border-slate-800 rounded-2xl overflow-hidden shadow-xl">
-            <div className="p-4 border-b border-slate-800 flex flex-wrap items-center justify-between gap-3">
+          <div className="bg-white dark:bg-zinc-900/70 border border-slate-200/80 dark:border-white/10 rounded-2xl overflow-hidden shadow-xs">
+            <div className="p-4 border-b border-slate-200/80 dark:border-white/10 flex flex-wrap items-center justify-between gap-3">
               <div className="flex flex-wrap items-center gap-3">
-                <h3 className="text-xs font-bold uppercase tracking-wider text-white flex items-center gap-2">
-                  <CreditCard className="w-4 h-4 text-sky-400" />
-                  Historial de Transferencias ({pendingTransfers.length})
+                <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-900 dark:text-zinc-50 flex items-center gap-2">
+                  <CreditCard className="w-4 h-4 text-slate-400 dark:text-zinc-400" strokeWidth={1.5} />
+                  <span>Historial de Transferencias ({pendingTransfers.length})</span>
                 </h3>
-                {/* Selector de Rango: Ciclo vs Fecha */}
-                <div className="flex items-center gap-1 bg-[#071217] p-1 rounded-xl border border-slate-700 text-xs">
+                <div className="flex items-center gap-1 bg-slate-100 dark:bg-zinc-950 p-1 rounded-xl border border-slate-200/80 dark:border-white/10 text-xs">
                   <button
                     onClick={() => setFiltroRangoBancos('ciclo')}
-                    className={`px-2.5 py-1 rounded-lg font-bold transition-all cursor-pointer ${
+                    className={`px-2.5 py-1 rounded-lg font-semibold transition-all cursor-pointer ${
                       filtroRangoBancos === 'ciclo'
-                        ? 'bg-sky-500/20 text-sky-400 border border-sky-500/30'
-                        : 'text-slate-400 hover:text-white'
+                        ? 'bg-indigo-600 text-white'
+                        : 'text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-zinc-50'
                     }`}
                   >
-                    🗓️ Todo el Ciclo
+                    Todo el Ciclo
                   </button>
                   <button
                     onClick={() => setFiltroRangoBancos('fecha')}
-                    className={`px-2.5 py-1 rounded-lg font-bold transition-all cursor-pointer ${
+                    className={`px-2.5 py-1 rounded-lg font-semibold transition-all cursor-pointer ${
                       filtroRangoBancos === 'fecha'
-                        ? 'bg-sky-500/20 text-sky-400 border border-sky-500/30'
-                        : 'text-slate-400 hover:text-white'
+                        ? 'bg-indigo-600 text-white'
+                        : 'text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-zinc-50'
                     }`}
                   >
-                    📅 Solo Fecha ({fecha})
+                    Solo Fecha ({fecha})
                   </button>
                 </div>
               </div>
-              <span className="text-[11px] text-slate-400">
-                Agencia: <strong className="text-slate-200">{agencyName}</strong>
+              <span className="text-[11px] text-slate-500 dark:text-zinc-400">
+                Agencia: <strong className="text-slate-800 dark:text-zinc-200">{agencyName}</strong>
               </span>
             </div>
 
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
-                  <tr className="border-b border-slate-800/80 bg-slate-900/40 text-slate-400">
-                    <th className="py-3 px-4 font-semibold">Fecha / Hora</th>
-                    <th className="py-3 px-4 font-semibold">Agencia</th>
-                    <th className="py-3 px-4 font-semibold">Cajero Asignado</th>
-                    <th className="py-3 px-4 font-semibold">Banco / Método</th>
-                    <th className="py-3 px-4 font-semibold">Referencia</th>
-                    <th className="py-3 px-4 font-semibold text-right">Monto</th>
-                    <th className="py-3 px-4 font-semibold text-center">Estado (Validación Admin)</th>
+                  <tr className="border-b border-slate-200/80 dark:border-white/10 bg-slate-50/80 dark:bg-zinc-950/60 text-slate-500 dark:text-zinc-400 font-semibold uppercase tracking-wider text-[11px]">
+                    <th className="py-3 px-4">Fecha / Hora</th>
+                    <th className="py-3 px-4">Agencia</th>
+                    <th className="py-3 px-4">Cajero Asignado</th>
+                    <th className="py-3 px-4">Banco / Método</th>
+                    <th className="py-3 px-4">Referencia</th>
+                    <th className="py-3 px-4 text-right">Monto</th>
+                    <th className="py-3 px-4 text-center">Estado (Validación Admin)</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-800/50">
+                <tbody className="divide-y divide-slate-100 dark:divide-white/5">
                   {pendingTransfers.length === 0 ? (
                     <tr>
-                      <td colSpan={7} className="py-8 text-center text-slate-500">
+                      <td colSpan={7} className="py-8 text-center text-slate-500 dark:text-zinc-400">
                         {filtroRangoBancos === 'ciclo'
                           ? 'No hay transferencias registradas para esta agencia en el ciclo operativo.'
                           : `No hay transferencias registradas para esta agencia en la fecha ${fecha}.`}
@@ -1695,39 +1685,42 @@ export const SupervisorBoard: React.FC = () => {
                     </tr>
                   ) : (
                     pendingTransfers.map((t) => (
-                      <tr key={t.id} className="hover:bg-slate-800/30 transition-colors">
-                        <td className="py-3 px-4 font-mono text-slate-300">
-                          {t.fecha} <span className="text-slate-500 text-[10px]">{formatTime(t.hora)}</span>
+                      <tr key={t.id} className="hover:bg-slate-50/80 dark:hover:bg-white/[0.03] transition-colors">
+                        <td className="py-3 px-4 font-mono tabular-nums text-slate-600 dark:text-zinc-300">
+                          {t.fecha} <span className="text-slate-400 text-[10px]">{formatTime(t.hora)}</span>
                         </td>
-                        <td className="py-3 px-4 font-bold text-white">
+                        <td className="py-3 px-4 font-semibold text-slate-900 dark:text-zinc-50">
                           {t.agencia}
                         </td>
-                        <td className="py-3 px-4 font-bold text-slate-200">
-                          👤 {resolveCajeroName(t.cajero_id, t.nombre_cajero)}
+                        <td className="py-3 px-4 font-medium text-slate-700 dark:text-zinc-200">
+                          <span className="inline-flex items-center gap-1.5">
+                            <UserIcon className="w-3.5 h-3.5 text-slate-400" strokeWidth={1.5} />
+                            <span>{resolveCajeroName(t.cajero_id, t.nombre_cajero)}</span>
+                          </span>
                         </td>
-                        <td className="py-3 px-4 text-slate-300">
+                        <td className="py-3 px-4 text-slate-600 dark:text-zinc-300">
                           {t.banco_origen ? `${t.banco_origen} → ${t.banco_destino}` : (t.metodo_pago || 'Transferencia Bancaria')}
                         </td>
-                        <td className="py-3 px-4 font-mono font-bold text-sky-400">
+                        <td className="py-3 px-4 font-mono font-semibold text-indigo-600 dark:text-indigo-400">
                           {t.referencia}
                         </td>
-                        <td className="py-3 px-4 text-right font-mono font-bold text-white">
+                        <td className="py-3 px-4 text-right font-mono tabular-nums font-semibold text-slate-900 dark:text-zinc-50">
                           {formatCurrency(t.monto, t.moneda)}
                         </td>
                         <td className="py-3 px-4 text-center">
                           {t.confirmado ? (
-                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
-                              <CheckCircle2 className="w-3 h-3" />
+                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-semibold uppercase bg-emerald-50 dark:bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-500/30">
+                              <CheckCircle2 className="w-3 h-3" strokeWidth={1.75} />
                               Confirmado Admin
                             </span>
                           ) : t.rechazado ? (
-                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase bg-rose-500/20 text-rose-400 border border-rose-500/30">
-                              <XCircle className="w-3 h-3" />
+                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-semibold uppercase bg-rose-50 dark:bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-500/30">
+                              <XCircle className="w-3 h-3" strokeWidth={1.75} />
                               Rechazado
                             </span>
                           ) : (
-                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase bg-amber-500/20 text-amber-400 border border-amber-500/30">
-                              <Clock className="w-3 h-3" />
+                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-semibold uppercase bg-slate-100 dark:bg-zinc-800 text-slate-600 dark:text-zinc-300 border border-slate-200 dark:border-white/10">
+                              <Clock className="w-3 h-3" strokeWidth={1.75} />
                               Pendiente Admin
                             </span>
                           )}
@@ -1747,79 +1740,79 @@ export const SupervisorBoard: React.FC = () => {
       {/* ------------------------------------------------------------- */}
       {activeTab === 'agencias' && (
         <div className="space-y-6 animate-fadeIn">
-          <div className="bg-[#0D1B22] border border-slate-800 rounded-2xl p-5 shadow-xl">
+          <div className="bg-white dark:bg-zinc-900/70 border border-slate-200/80 dark:border-white/10 rounded-2xl p-5 shadow-xs">
             <div className="flex flex-wrap items-center justify-between gap-4 mb-4">
-              <h3 className="text-xs font-bold uppercase tracking-wider text-white flex items-center gap-2">
-                <Building2 className="w-4 h-4 text-emerald-400" />
-                Estado de Agencias y Cierres ({agencySummaries.length})
+              <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-900 dark:text-zinc-50 flex items-center gap-2">
+                <Building2 className="w-4 h-4 text-slate-400 dark:text-zinc-400" strokeWidth={1.5} />
+                <span>Estado de Agencias y Cierres ({agencySummaries.length})</span>
               </h3>
               <div className="relative w-64">
-                <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
+                <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" strokeWidth={1.5} />
                 <input
                   type="text"
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
                   placeholder="Buscar agencia..."
-                  className="w-full bg-[#071217] border border-slate-700 rounded-xl pl-9 pr-3 py-1.5 text-xs text-white focus:outline-none focus:border-emerald-500"
+                  className="w-full bg-white dark:bg-zinc-950 border border-slate-200/80 dark:border-white/10 rounded-xl pl-9 pr-3 py-1.5 text-xs text-slate-900 dark:text-zinc-50 focus:outline-none focus:border-indigo-600"
                 />
               </div>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
               {filteredAgencies.length === 0 ? (
-                <div className="col-span-3 py-8 text-center text-slate-500 text-xs">
+                <div className="col-span-3 py-8 text-center text-slate-500 dark:text-zinc-400 text-xs">
                   No hay agencias con movimientos registrados para esta fecha.
                 </div>
               ) : (
                 filteredAgencies.map((ag) => (
                   <div
                     key={ag.agencia}
-                    className="bg-[#071217] border border-slate-800/80 rounded-2xl p-4 hover:border-slate-700 transition-colors"
+                    className="bg-slate-50 dark:bg-zinc-950/60 border border-slate-200/80 dark:border-white/10 rounded-2xl p-4 transition-colors"
                   >
                     <div className="flex items-start justify-between mb-3">
                       <div>
-                        <h4 className="font-bold text-white text-sm">{ag.agencia}</h4>
-                        <span className="text-[10px] text-slate-500 font-mono">Terminal Activo</span>
+                        <h4 className="font-semibold text-slate-900 dark:text-zinc-50 text-sm">{ag.agencia}</h4>
+                        <span className="text-[10px] text-slate-400 dark:text-zinc-500 font-mono">Terminal Activo</span>
                       </div>
                       {ag.cerrado ? (
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 dark:bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-500/30">
                           Cerrado
                         </span>
                       ) : (
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-500/20 text-sky-400 border border-sky-500/30">
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-indigo-50 dark:bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 border border-indigo-200 dark:border-indigo-500/30">
                           Abierto
                         </span>
                       )}
                     </div>
 
                     <div className="space-y-1.5 text-xs">
-                      <div className="flex justify-between text-slate-400">
-                        <span>Ventas Netas:</span>
-                        <span className="font-mono text-emerald-400 font-semibold">
+                      <div className="flex justify-between text-slate-500 dark:text-zinc-400">
+                        <span>Ventas Netas</span>
+                        <span className="font-mono tabular-nums text-slate-900 dark:text-zinc-50 font-medium">
                           {formatCurrency(ag.totalVentas, 'USD')}
                         </span>
                       </div>
-                      <div className="flex justify-between text-slate-400">
-                        <span>Premios Pagados:</span>
-                        <span className="font-mono text-rose-400">
+                      <div className="flex justify-between text-slate-500 dark:text-zinc-400">
+                        <span>Premios Pagados</span>
+                        <span className="font-mono tabular-nums text-slate-700 dark:text-zinc-300">
                           -{formatCurrency(ag.totalPremios, 'USD')}
                         </span>
                       </div>
-                      <div className="flex justify-between text-slate-400">
-                        <span>Gastos:</span>
-                        <span className="font-mono text-amber-400">
+                      <div className="flex justify-between text-slate-500 dark:text-zinc-400">
+                        <span>Gastos</span>
+                        <span className="font-mono tabular-nums text-slate-700 dark:text-zinc-300">
                           -{formatCurrency(ag.totalGastos, 'USD')}
                         </span>
                       </div>
-                      <div className="flex justify-between text-slate-400">
-                        <span>Depósitos Banco:</span>
-                        <span className="font-mono text-sky-400">
+                      <div className="flex justify-between text-slate-500 dark:text-zinc-400">
+                        <span>Depósitos Banco</span>
+                        <span className="font-mono tabular-nums text-slate-700 dark:text-zinc-300">
                           -{formatCurrency(ag.totalBanco, 'USD')}
                         </span>
                       </div>
-                      <div className="pt-2 border-t border-slate-800 flex justify-between font-bold text-slate-200">
-                        <span>Saldo Estimado en Caja:</span>
-                        <span className="font-mono text-sm text-white">
+                      <div className="pt-2 border-t border-slate-200/80 dark:border-white/10 flex justify-between font-semibold text-slate-900 dark:text-zinc-50">
+                        <span>Saldo Estimado en Caja</span>
+                        <span className="font-mono tabular-nums text-sm">
                           {formatCurrency(ag.saldoEstimado, 'USD')}
                         </span>
                       </div>

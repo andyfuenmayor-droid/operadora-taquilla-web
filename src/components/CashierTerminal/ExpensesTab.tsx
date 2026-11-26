@@ -14,10 +14,13 @@ import {
   CheckCircle2,
   Clock,
   XCircle,
-  FileText
+  FileText,
+  Lock,
+  Building2,
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { realtimeBroadcast } from '../../utils/realtimeBroadcast';
+import { ModalDrawer } from '../Common/ModalDrawer';
 
 const COMMON_CONCEPTS = [
   'SUELDO',
@@ -49,6 +52,7 @@ export const ExpensesTab: React.FC = () => {
   const [customFecha, setCustomFecha] = useState(todayStr);
 
   // Formulario de nuevo gasto
+  const [drawerOpen, setDrawerOpen] = useState(false);
   const defaultExpenseDate = (cycleHasta && cycleHasta <= todayStr) ? cycleHasta : todayStr;
   const [fechaGasto, setFechaGasto] = useState(defaultExpenseDate);
   const [concepto, setConcepto] = useState('');
@@ -388,51 +392,51 @@ export const ExpensesTab: React.FC = () => {
   return (
     <div className="space-y-6 animate-fadeIn">
       {/* 1. Barra de Control y Ciclo Operativo */}
-      <div className="bg-white dark:bg-[#0D1B22] p-4 sm:p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm dark:shadow-xl flex flex-wrap items-center justify-between gap-4 transition-colors">
+      <div className="bg-white dark:bg-zinc-900/70 p-4 rounded-2xl border border-slate-200/80 dark:border-white/10 shadow-xs flex flex-wrap items-center justify-between gap-4 transition-colors">
         <div className="flex flex-wrap items-center gap-3">
-          <div className="flex items-center gap-2 text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-500/10 px-3 py-1.5 rounded-xl border border-emerald-200 dark:border-emerald-500/20 text-xs font-bold font-mono">
-            <Calendar className="w-4 h-4" />
+          <div className="flex items-center gap-2 text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-500/10 px-3 py-1.5 rounded-xl border border-emerald-200 dark:border-emerald-500/20 text-xs font-semibold font-mono tabular-nums">
+            <Calendar className="w-3.5 h-3.5" strokeWidth={1.75} />
             <span>Ciclo: {formatDate(cycleDesde)} al {formatDate(cycleHasta)} ({cycleSemana})</span>
           </div>
 
           {/* Filtros de Vista */}
-          <div className="flex items-center bg-slate-100 dark:bg-[#071217] p-1 rounded-xl border border-slate-200 dark:border-slate-800 text-xs">
+          <div className="flex items-center bg-slate-100 dark:bg-zinc-950 p-1 rounded-xl border border-slate-200/80 dark:border-white/10 text-xs">
             <button
               onClick={() => setFilterMode('ciclo')}
-              className={`px-3 py-1 rounded-lg font-semibold transition-all cursor-pointer ${
+              className={`px-3 py-1 rounded-lg font-medium transition-all cursor-pointer ${
                 filterMode === 'ciclo'
-                  ? 'bg-emerald-600 text-white shadow-sm'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                  ? 'bg-indigo-600 text-white shadow-xs font-semibold'
+                  : 'text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-zinc-100'
               }`}
             >
               Gastos del Ciclo
             </button>
             <button
               onClick={() => setFilterMode('hoy')}
-              className={`px-3 py-1 rounded-lg font-semibold transition-all cursor-pointer ${
+              className={`px-3 py-1 rounded-lg font-medium transition-all cursor-pointer ${
                 filterMode === 'hoy'
-                  ? 'bg-emerald-600 text-white shadow-sm'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                  ? 'bg-indigo-600 text-white shadow-xs font-semibold'
+                  : 'text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-zinc-100'
               }`}
             >
               Solo Hoy
             </button>
             <button
               onClick={() => setFilterMode('todos')}
-              className={`px-3 py-1 rounded-lg font-semibold transition-all cursor-pointer ${
+              className={`px-3 py-1 rounded-lg font-medium transition-all cursor-pointer ${
                 filterMode === 'todos'
-                  ? 'bg-emerald-600 text-white shadow-sm'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                  ? 'bg-indigo-600 text-white shadow-xs font-semibold'
+                  : 'text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-zinc-100'
               }`}
             >
               Todos
             </button>
             <button
               onClick={() => setFilterMode('fecha')}
-              className={`px-3 py-1 rounded-lg font-semibold transition-all cursor-pointer ${
+              className={`px-3 py-1 rounded-lg font-medium transition-all cursor-pointer ${
                 filterMode === 'fecha'
-                  ? 'bg-emerald-600 text-white shadow-sm'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                  ? 'bg-indigo-600 text-white shadow-xs font-semibold'
+                  : 'text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-zinc-100'
               }`}
             >
               Por Fecha
@@ -444,22 +448,22 @@ export const ExpensesTab: React.FC = () => {
               type="date"
               value={customFecha}
               onChange={(e) => setCustomFecha(e.target.value)}
-              className="bg-white dark:bg-[#071217] border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-1 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500 font-mono"
+              className="bg-white dark:bg-zinc-950 border border-slate-200/80 dark:border-white/10 rounded-xl px-3 py-1.5 text-xs text-slate-900 dark:text-zinc-50 focus:outline-none focus:border-indigo-600 font-mono tabular-nums"
             />
           )}
 
           {isGrupo && groupAgencies.length > 0 && (
-            <div className="flex items-center gap-2 bg-purple-50 dark:bg-[#071217] border border-purple-200 dark:border-purple-500/40 px-3 py-1 rounded-xl">
-              <span className="text-[11px] font-bold text-purple-700 dark:text-purple-300">Agencia:</span>
+            <div className="flex items-center gap-2 bg-slate-50 dark:bg-zinc-950 border border-slate-200/80 dark:border-white/10 px-3 py-1.5 rounded-xl">
+              <Building2 className="w-3.5 h-3.5 text-slate-400" strokeWidth={1.5} />
               <select
                 value={selectedGroupAgency}
                 onChange={(e) => setSelectedGroupAgency(e.target.value)}
-                className="bg-transparent text-xs text-slate-900 dark:text-white focus:outline-none font-bold cursor-pointer"
+                className="bg-transparent text-xs text-slate-900 dark:text-zinc-50 focus:outline-none font-medium cursor-pointer"
               >
-                <option value="all" className="bg-white dark:bg-slate-900 text-slate-900 dark:text-white">🌐 Todas ({groupAgencies.length})</option>
+                <option value="all" className="bg-white dark:bg-zinc-900">Todas ({groupAgencies.length})</option>
                 {groupAgencies.map((a) => (
-                  <option key={a.id} value={a.nombre_agencia} className="bg-white dark:bg-slate-900 text-slate-900 dark:text-white">
-                    🏢 {a.nombre_agencia}
+                  <option key={a.id} value={a.nombre_agencia} className="bg-white dark:bg-zinc-900">
+                    {a.nombre_agencia}
                   </option>
                 ))}
               </select>
@@ -467,137 +471,284 @@ export const ExpensesTab: React.FC = () => {
           )}
         </div>
 
-        <button
-          onClick={fetchExpenses}
-          disabled={loading}
-          className="flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors cursor-pointer border border-slate-200 dark:border-slate-700 shadow-sm"
-        >
-          <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
-          <span>Actualizar</span>
-        </button>
-      </div>
+        <div className="flex items-center gap-2">
+          <button
+            onClick={fetchExpenses}
+            disabled={loading}
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white dark:bg-zinc-900 hover:bg-slate-50 dark:hover:bg-zinc-800 text-xs font-medium text-slate-700 dark:text-zinc-200 transition-colors cursor-pointer border border-slate-200/80 dark:border-white/10 shadow-xs"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 text-slate-400 ${loading ? 'animate-spin text-indigo-600' : ''}`} strokeWidth={1.75} />
+            <span>Actualizar</span>
+          </button>
 
-      {/* 2. Tarjetas de Resumen KPI por Moneda para el Ciclo */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-        {assignedCurrencies.map((curr) => {
-          const item = totalsByCurrency[curr] || { total: 0, count: 0 };
-          return (
-            <div
-              key={curr}
-              className="bg-white dark:bg-[#0D1B22] border border-slate-200 dark:border-slate-800 p-4 rounded-2xl flex items-center justify-between shadow-sm dark:shadow-lg relative overflow-hidden transition-colors"
+          {(!isDayClosed || isSupervisor) && (
+            <button
+              type="button"
+              onClick={() => setDrawerOpen(true)}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold shadow-xs transition-colors cursor-pointer"
             >
-              <div className="absolute top-0 right-0 w-24 h-24 bg-rose-500/5 rounded-full blur-xl pointer-events-none" />
-              <div>
-                <div className="text-xs text-slate-500 dark:text-slate-400 font-semibold mb-1 flex items-center gap-1.5">
-                  <span>Total Gastos ({curr})</span>
-                  <span className="text-[10px] text-slate-400 dark:text-slate-500 font-mono">• {filterMode === 'ciclo' ? cycleSemana : filterMode.toUpperCase()}</span>
-                </div>
-                <div className="text-xl sm:text-2xl font-black text-rose-600 dark:text-rose-400 font-mono">
-                  {formatCurrency(item.total, curr)}
-                </div>
-                <div className="text-[11px] text-slate-500 mt-1">
-                  {item.count} {item.count === 1 ? 'movimiento registrado' : 'movimientos registrados'}
-                </div>
-              </div>
-              <div className="p-3 bg-rose-500/10 rounded-2xl text-rose-400 border border-rose-500/20 shadow-inner">
-                <Receipt className="w-6 h-6" />
-              </div>
-            </div>
-          );
-        })}
+              <Plus className="w-3.5 h-3.5" strokeWidth={2} />
+              <span>Registrar Gasto</span>
+            </button>
+          )}
+        </div>
       </div>
 
-      {/* 3. Formulario: Registrar Nuevo Gasto Operativo (Concepto libre, sin categorías predeterminadas) */}
-      {(!isDayClosed || isSupervisor) ? (
-        <div className="bg-white dark:bg-[#0D1B22] border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 shadow-sm dark:shadow-xl relative overflow-hidden transition-colors">
-          <div className="flex items-center justify-between mb-4 border-b border-slate-200 dark:border-slate-800/80 pb-3">
-            <h3 className="text-sm font-bold uppercase tracking-wider text-slate-900 dark:text-white flex items-center gap-2">
-              <Plus className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-              <span>Registrar Gasto Operativo {isGrupo ? 'de la Red' : 'de la Agencia'}</span>
+      {successMsg && !drawerOpen && (
+        <div className="p-3.5 rounded-xl bg-emerald-50/80 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/30 text-emerald-700 dark:text-emerald-400 text-xs font-medium flex items-center gap-2">
+          <CheckCircle2 className="w-4 h-4 shrink-0" strokeWidth={1.75} />
+          <span>{successMsg}</span>
+        </div>
+      )}
+
+      {isDayClosed && !isSupervisor && (
+        <div className="p-4 rounded-xl bg-amber-50/80 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-700/50 text-amber-800 dark:text-amber-300 text-xs font-medium flex items-center gap-2">
+          <Lock className="w-4 h-4 shrink-0" strokeWidth={1.75} />
+          <span>Jornada de caja cerrada para hoy. No se pueden registrar nuevos gastos diarios hasta la reapertura.</span>
+        </div>
+      )}
+
+      {/* 2. Barra Unificada de Totales por Moneda */}
+      <div className="bg-white dark:bg-zinc-900/70 border border-slate-200/80 dark:border-white/10 rounded-2xl shadow-xs overflow-hidden transition-colors">
+        <div className={`grid grid-cols-1 sm:grid-cols-2 ${assignedCurrencies.length >= 3 ? 'lg:grid-cols-3' : ''} divide-y sm:divide-y-0 sm:divide-x divide-slate-200/80 dark:divide-white/10`}>
+          {assignedCurrencies.map((curr) => {
+            const item = totalsByCurrency[curr] || { total: 0, count: 0 };
+            return (
+              <div key={curr} className="p-5 flex items-center justify-between">
+                <div>
+                  <div className="text-xs font-medium text-slate-500 dark:text-zinc-400 flex items-center gap-1.5">
+                    <span>Total Gastos ({curr})</span>
+                    <span className="text-[10px] text-slate-400 dark:text-zinc-500 font-mono">
+                      &bull; {filterMode === 'ciclo' ? cycleSemana : filterMode.toUpperCase()}
+                    </span>
+                  </div>
+                  <div className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-zinc-50 font-mono tabular-nums tracking-tight mt-1">
+                    {formatCurrency(item.total, curr)}
+                  </div>
+                  <div className="text-[11px] text-slate-500 dark:text-zinc-400 mt-1">
+                    {item.count} {item.count === 1 ? 'movimiento registrado' : 'movimientos registrados'}
+                  </div>
+                </div>
+                <div className="p-2.5 bg-slate-50 dark:bg-zinc-950 rounded-xl text-slate-400 dark:text-zinc-400 border border-slate-200/80 dark:border-white/10">
+                  <Receipt className="w-5 h-5" strokeWidth={1.5} />
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* 3. Tabla de Gastos Registrados */}
+      <div className="bg-white dark:bg-zinc-900/70 border border-slate-200/80 dark:border-white/10 rounded-2xl overflow-hidden shadow-xs transition-colors">
+        <div className="p-4 border-b border-slate-200/80 dark:border-white/10 flex flex-wrap justify-between items-center gap-2">
+          <div className="flex items-center gap-2">
+            <FileText className="w-4 h-4 text-slate-400 dark:text-zinc-400" strokeWidth={1.5} />
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-900 dark:text-zinc-50">
+              Gastos Registrados ({expenses.length})
             </h3>
-            <span className="text-xs text-slate-500 dark:text-slate-400">
-              {isGrupo ? (
-                <span className="text-purple-700 dark:text-purple-300 font-bold">🤝 Red de Grupo: {user?.nombre || user?.grupo_nombre}</span>
-              ) : (
-                <>Agencia: <strong className="text-slate-900 dark:text-white">{agencyName}</strong></>
-              )}
+            <span className="text-[11px] text-slate-500 dark:text-zinc-400 font-mono">
+              &bull; {filterMode === 'ciclo' ? `Semana ${systemCycle?.semana || 'Actual'}` : filterMode.toUpperCase()}
             </span>
           </div>
+          <div className="text-[11px] text-slate-500 dark:text-zinc-400">
+            Descuentan automáticamente del balance del ciclo
+          </div>
+        </div>
 
+        {expenses.length === 0 ? (
+          <div className="py-10 px-4 text-center space-y-2">
+            <Receipt className="w-6 h-6 mx-auto text-slate-400 dark:text-zinc-500" strokeWidth={1.5} />
+            <p className="text-xs font-medium text-slate-500 dark:text-zinc-400">
+              No hay gastos operativos registrados para este periodo.
+            </p>
+          </div>
+        ) : (
+          <>
+            <div className="hidden md:block overflow-x-auto">
+              <table className="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr className="border-b border-slate-200/80 dark:border-white/10 bg-slate-50/80 dark:bg-zinc-950/60 text-slate-500 dark:text-zinc-400 uppercase tracking-wider text-[11px] font-semibold">
+                    <th className="py-3 px-4">Fecha</th>
+                    <th className="py-3 px-4">Concepto / Descripción</th>
+                    <th className="py-3 px-4">Referencia</th>
+                    <th className="py-3 px-4">Registrado Por</th>
+                    <th className="py-3 px-4 text-right">Monto</th>
+                    <th className="py-3 px-4 text-center">Estado</th>
+                    <th className="py-3 px-4 text-center">Acción</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 dark:divide-white/5">
+                  {expenses.map((expense) => (
+                    <tr key={`${expense.id}_${expense.fecha}`} className="hover:bg-slate-50/80 dark:hover:bg-white/[0.03] transition-colors">
+                      <td className="py-3 px-4 font-mono tabular-nums text-slate-600 dark:text-zinc-300 whitespace-nowrap">
+                        {formatDate(expense.fecha)}
+                      </td>
+                      <td className="py-3 px-4 font-semibold text-slate-900 dark:text-zinc-50 max-w-xs break-words">
+                        {expense.concepto}
+                      </td>
+                      <td className="py-3 px-4 font-mono text-slate-500 dark:text-zinc-400">
+                        {expense.referencia || 'N/A'}
+                      </td>
+                      <td className="py-3 px-4 text-slate-600 dark:text-zinc-400">
+                        {expense.nombre_cajero || 'Taquilla'}
+                      </td>
+                      <td className="py-3 px-4 text-right font-mono tabular-nums tracking-tight font-semibold text-slate-900 dark:text-zinc-50 whitespace-nowrap">
+                        {formatCurrency(expense.monto, expense.moneda)}
+                      </td>
+                      <td className="py-3 px-4 text-center whitespace-nowrap">
+                        {expense.rechazado ? (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-rose-50 dark:bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-500/30" title={expense.motivo_rechazo || 'Rechazado por administración'}>
+                            <XCircle className="w-3 h-3" strokeWidth={1.75} />
+                            Rechazado
+                          </span>
+                        ) : expense.confirmado ? (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 dark:bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-500/30" title="Confirmado por Administrador">
+                            <CheckCircle2 className="w-3 h-3" strokeWidth={1.75} />
+                            Confirmado Admin
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 dark:bg-zinc-800 text-slate-600 dark:text-zinc-300 border border-slate-200 dark:border-white/10" title="Pendiente de aprobación">
+                            <Clock className="w-3 h-3" strokeWidth={1.75} />
+                            Pendiente Admin
+                          </span>
+                        )}
+                      </td>
+                      <td className="py-3 px-4 text-center whitespace-nowrap">
+                        {(!expense.confirmado || isSupervisor) && expense.id ? (
+                          <button
+                            onClick={() => handleDeleteExpense(expense.id)}
+                            className="p-1.5 rounded-lg text-slate-400 dark:text-zinc-500 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-500/10 transition-colors cursor-pointer"
+                            title="Eliminar gasto"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" strokeWidth={1.75} />
+                          </button>
+                        ) : (
+                          <span className="text-slate-400 dark:text-zinc-600 text-[11px]">-</span>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            <div className="md:hidden divide-y divide-slate-100 dark:divide-white/5">
+              {expenses.map((expense) => (
+                <div key={`${expense.id}_${expense.fecha}`} className="p-4 space-y-2 text-xs">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-semibold text-slate-900 dark:text-zinc-50">{expense.concepto}</span>
+                    <span className="font-mono tabular-nums font-bold text-slate-900 dark:text-zinc-50">
+                      {formatCurrency(expense.monto, expense.moneda)}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between text-[11px] text-slate-500 dark:text-zinc-400">
+                    <span className="font-mono">{formatDate(expense.fecha)} &bull; {expense.nombre_cajero || 'Taquilla'}</span>
+                    <div className="flex items-center gap-2">
+                      {expense.rechazado ? (
+                        <span className="text-rose-600 dark:text-rose-400 font-semibold">Rechazado</span>
+                      ) : expense.confirmado ? (
+                        <span className="text-emerald-600 dark:text-emerald-400 font-semibold">Confirmado</span>
+                      ) : (
+                        <span className="text-slate-500 dark:text-zinc-400 font-semibold">Pendiente</span>
+                      )}
+                      {(!expense.confirmado || isSupervisor) && expense.id && (
+                        <button
+                          onClick={() => handleDeleteExpense(expense.id)}
+                          className="p-1 rounded-lg text-slate-400 hover:text-rose-600 cursor-pointer"
+                          title="Eliminar gasto"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </>
+        )}
+      </div>
+
+      {/* 4. Slide-over Drawer (Desktop) / Bottom Sheet (Mobile): Registrar Gasto */}
+      <ModalDrawer
+        open={drawerOpen && (!isDayClosed || isSupervisor)}
+        onClose={() => setDrawerOpen(false)}
+        title={`Registrar Gasto Operativo ${isGrupo ? 'de la Red' : ''}`}
+        subtitle={isGrupo ? (user?.nombre || user?.grupo_nombre || '') : agencyName}
+        icon={<Receipt className="w-4 h-4" strokeWidth={1.75} />}
+      >
+        <div className="space-y-4">
           {errorMsg && (
-            <div className="mb-4 p-3 rounded-xl bg-rose-50 dark:bg-rose-500/10 border border-rose-200 dark:border-rose-500/20 text-rose-600 dark:text-rose-400 text-xs flex items-center gap-2">
-              <AlertCircle className="w-4 h-4 shrink-0" />
+            <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-500/10 border border-rose-200 dark:border-rose-500/30 text-rose-600 dark:text-rose-400 text-xs flex items-center gap-2">
+              <AlertCircle className="w-4 h-4 shrink-0" strokeWidth={1.75} />
               <span>{errorMsg}</span>
             </div>
           )}
 
           {successMsg && (
-            <div className="mb-4 p-3 rounded-xl bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/20 text-emerald-700 dark:text-emerald-400 text-xs flex items-center gap-2">
-              <CheckCircle2 className="w-4 h-4 shrink-0" />
+            <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/30 text-emerald-700 dark:text-emerald-400 text-xs flex items-center gap-2">
+              <CheckCircle2 className="w-4 h-4 shrink-0" strokeWidth={1.75} />
               <span>{successMsg}</span>
             </div>
           )}
 
           <form onSubmit={handleCreateExpense} className="space-y-4">
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              {/* Selector de Agencia de Origen (Solo para rol Grupo) */}
-              {isGrupo && groupAgencies.length > 0 && (
-                <div className="sm:col-span-2 lg:col-span-4">
-                  <label className="block text-xs font-semibold text-purple-700 dark:text-purple-300 mb-1.5">
-                    Agencia Destino del Gasto *
-                  </label>
-                  <select
-                    value={agenciaGasto || groupAgencies[0]?.nombre_agencia || ''}
-                    onChange={(e) => setAgenciaGasto(e.target.value)}
-                    className="w-full bg-slate-50 dark:bg-[#071217] border border-purple-300 dark:border-purple-500/40 rounded-xl px-3.5 py-2.5 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-purple-500 font-bold cursor-pointer"
-                  >
-                    {groupAgencies.map((a) => (
-                      <option key={a.id} value={a.nombre_agencia} className="bg-white dark:bg-slate-900 text-slate-900 dark:text-white">
-                        🏢 {a.nombre_agencia}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              )}
-              {/* Concepto / Descripción (Libre con sugerencias datalist) */}
-              <div className="lg:col-span-2">
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5 flex items-center justify-between">
-                  <span>Concepto / Descripción del Gasto *</span>
-                  <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-normal">Libre / Sin predeterminados</span>
-                </label>
-                <input
-                  type="text"
-                  required
-                  list="conceptos-sugeridos"
-                  value={concepto}
-                  onChange={(e) => setConcepto(e.target.value)}
-                  placeholder="Ej: Sueldo, Pago de internet, Papelería, Mantenimiento..."
-                  className="w-full bg-slate-50 dark:bg-[#071217] border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500 transition-colors uppercase font-medium placeholder:normal-case placeholder:text-slate-400"
-                />
-                <datalist id="conceptos-sugeridos">
-                  {suggestedConcepts.map((item) => (
-                    <option key={item} value={item} />
-                  ))}
-                </datalist>
-              </div>
-
-              {/* Referencia / Comprobante */}
+            {isGrupo && groupAgencies.length > 0 && (
               <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
-                  N° Comprobante / Referencia (Opcional)
+                <label className="block text-xs font-medium text-slate-700 dark:text-zinc-300 mb-1.5">
+                  Agencia Destino del Gasto *
+                </label>
+                <select
+                  value={agenciaGasto || groupAgencies[0]?.nombre_agencia || ''}
+                  onChange={(e) => setAgenciaGasto(e.target.value)}
+                  className="w-full bg-white dark:bg-zinc-950 border border-slate-200/80 dark:border-white/10 rounded-xl px-3.5 py-2 text-xs text-slate-900 dark:text-zinc-50 font-medium focus:outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-600/20 cursor-pointer"
+                >
+                  {groupAgencies.map((a) => (
+                    <option key={a.id} value={a.nombre_agencia}>
+                      {a.nombre_agencia}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+
+            <div>
+              <label className="flex items-center justify-between text-xs font-medium text-slate-700 dark:text-zinc-300 mb-1.5">
+                <span>Concepto / Descripción del Gasto *</span>
+                <span className="text-[10px] text-slate-400 dark:text-zinc-500">Libre</span>
+              </label>
+              <input
+                type="text"
+                required
+                list="conceptos-sugeridos"
+                value={concepto}
+                onChange={(e) => setConcepto(e.target.value)}
+                placeholder="Ej: Sueldo, Pago de internet, Papelería..."
+                className="w-full bg-white dark:bg-zinc-950 border border-slate-200/80 dark:border-white/10 rounded-xl px-3.5 py-2 text-xs text-slate-900 dark:text-zinc-50 focus:outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-600/20 uppercase font-medium placeholder:normal-case placeholder:text-slate-400"
+              />
+              <datalist id="conceptos-sugeridos">
+                {suggestedConcepts.map((item) => (
+                  <option key={item} value={item} />
+                ))}
+              </datalist>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <div>
+                <label className="block text-xs font-medium text-slate-700 dark:text-zinc-300 mb-1.5">
+                  N° Comprobante / Referencia
                 </label>
                 <input
                   type="text"
                   value={referencia}
                   onChange={(e) => setReferencia(e.target.value)}
-                  placeholder="Ej: FACTURA 4920, RECIBO"
-                  className="w-full bg-slate-50 dark:bg-[#071217] border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500 transition-colors uppercase font-mono placeholder:normal-case placeholder:text-slate-400"
+                  placeholder="Ej: FACTURA 4920"
+                  className="w-full bg-white dark:bg-zinc-950 border border-slate-200/80 dark:border-white/10 rounded-xl px-3.5 py-2 text-xs text-slate-900 dark:text-zinc-50 focus:outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-600/20 uppercase font-mono placeholder:normal-case placeholder:text-slate-400"
                 />
               </div>
 
-              {/* Fecha del Gasto */}
               <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                <label className="block text-xs font-medium text-slate-700 dark:text-zinc-300 mb-1.5">
                   Fecha del Gasto *
                 </label>
                 <input
@@ -605,15 +756,14 @@ export const ExpensesTab: React.FC = () => {
                   required
                   value={fechaGasto}
                   onChange={(e) => setFechaGasto(e.target.value)}
-                  className="w-full bg-slate-50 dark:bg-[#071217] border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500 transition-colors font-mono"
+                  className="w-full bg-white dark:bg-zinc-950 border border-slate-200/80 dark:border-white/10 rounded-xl px-3.5 py-2 text-xs text-slate-900 dark:text-zinc-50 focus:outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-600/20 font-mono tabular-nums"
                 />
               </div>
             </div>
 
-            {/* Monto, Moneda y Botón de Registro */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-end pt-1">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
               <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                <label className="block text-xs font-medium text-slate-700 dark:text-zinc-300 mb-1.5">
                   Monto del Gasto *
                 </label>
                 <input
@@ -624,146 +774,37 @@ export const ExpensesTab: React.FC = () => {
                   value={monto}
                   onChange={(e) => setMonto(e.target.value === '' ? '' : parseFloat(e.target.value))}
                   placeholder="0.00"
-                  className="w-full bg-slate-50 dark:bg-[#071217] border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500 font-mono text-base font-bold placeholder:text-slate-400"
+                  className="w-full bg-white dark:bg-zinc-950 border border-slate-200/80 dark:border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 dark:text-zinc-50 focus:outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-600/20 font-mono tabular-nums font-bold"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                <label className="block text-xs font-medium text-slate-700 dark:text-zinc-300 mb-1.5">
                   Moneda *
                 </label>
                 <select
                   value={moneda}
                   onChange={(e) => setMoneda(e.target.value)}
-                  className="w-full bg-slate-50 dark:bg-[#071217] border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500 font-bold cursor-pointer"
+                  className="w-full bg-white dark:bg-zinc-950 border border-slate-200/80 dark:border-white/10 rounded-xl px-3.5 py-2.5 text-xs text-slate-900 dark:text-zinc-50 focus:outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-600/20 font-semibold cursor-pointer"
                 >
                   {assignedCurrencies.map((m) => (
-                    <option key={m} value={m}>
-                      {m}
-                    </option>
+                    <option key={m} value={m}>{m}</option>
                   ))}
                 </select>
               </div>
-
-              <div className="lg:col-span-2">
-                <button
-                  type="submit"
-                  disabled={submitting}
-                  className="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2.5 px-5 rounded-xl text-xs sm:text-sm transition-all shadow-sm flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
-                >
-                  <Plus className="w-4 h-4" />
-                  <span>{submitting ? 'Registrando Gasto...' : 'Registrar Gasto Operativo'}</span>
-                </button>
-              </div>
             </div>
+
+            <button
+              type="submit"
+              disabled={submitting}
+              className="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-semibold py-2.5 px-5 rounded-xl text-xs sm:text-sm transition-all shadow-xs flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+            >
+              <Plus className="w-4 h-4" strokeWidth={2} />
+              <span>{submitting ? 'Registrando Gasto...' : 'Registrar Gasto Operativo'}</span>
+            </button>
           </form>
         </div>
-      ) : (
-        <div className="p-4 rounded-2xl bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/20 text-amber-700 dark:text-amber-400 text-xs flex items-center gap-2">
-          <AlertCircle className="w-4 h-4 shrink-0" />
-          <span>🔒 Jornada de caja cerrada para hoy. No se pueden registrar nuevos gastos diarios hasta la reapertura.</span>
-        </div>
-      )}
-
-      {/* 4. Tabla de Gastos Registrados */}
-      <div className="bg-white dark:bg-[#0D1B22] border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden shadow-sm dark:shadow-xl transition-colors">
-        <div className="p-4 border-b border-slate-200 dark:border-slate-800 flex flex-wrap justify-between items-center gap-2 bg-slate-50 dark:bg-slate-900/30">
-          <div className="flex items-center gap-2">
-            <FileText className="w-4 h-4 text-rose-600 dark:text-rose-400" />
-            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-800 dark:text-slate-200">
-              Gastos Registrados ({expenses.length})
-            </h3>
-            <span className="text-[11px] text-slate-500 font-mono">
-              • {filterMode === 'ciclo' ? `Semana ${systemCycle?.semana || 'Actual'}` : filterMode.toUpperCase()}
-            </span>
-          </div>
-          <div className="text-[11px] text-slate-500 dark:text-slate-400">
-            Mostrando todos los gastos operativos registrados para la agencia
-          </div>
-        </div>
-
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse text-xs">
-            <thead>
-              <tr className="border-b border-slate-200 dark:border-slate-800/80 bg-slate-100/70 dark:bg-slate-900/60 text-slate-600 dark:text-slate-400 font-mono">
-                <th className="py-3 px-4 font-semibold">Fecha</th>
-                <th className="py-3 px-4 font-semibold">Concepto / Descripción</th>
-                <th className="py-3 px-4 font-semibold">Referencia</th>
-                <th className="py-3 px-4 font-semibold">Registrado Por</th>
-                <th className="py-3 px-4 font-semibold text-right">Monto</th>
-                <th className="py-3 px-4 font-semibold text-center">Estado</th>
-                <th className="py-3 px-4 font-semibold text-center">Acción</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100 dark:divide-slate-800/50">
-              {expenses.length === 0 ? (
-                <tr>
-                  <td colSpan={7} className="py-10 text-center text-slate-500">
-                    <Receipt className="w-8 h-8 mx-auto text-slate-400 dark:text-slate-600 mb-2 opacity-50" />
-                    <p className="font-medium">No hay gastos operativos registrados para este periodo.</p>
-                    <p className="text-[11px] text-slate-400 dark:text-slate-600 mt-1">
-                      Los gastos que registre aquí se descontarán automáticamente del balance del ciclo.
-                    </p>
-                  </td>
-                </tr>
-              ) : (
-                expenses.map((expense) => {
-                  return (
-                    <tr key={`${expense.id}_${expense.fecha}`} className="hover:bg-slate-50 dark:hover:bg-slate-800/30 transition-colors">
-                      <td className="py-3 px-4 font-mono text-slate-700 dark:text-slate-300 whitespace-nowrap">
-                        {formatDate(expense.fecha)}
-                      </td>
-                      <td className="py-3 px-4 font-bold text-slate-900 dark:text-white max-w-xs break-words">
-                        {expense.concepto}
-                      </td>
-                      <td className="py-3 px-4 font-mono text-slate-500 dark:text-slate-400">
-                        {expense.referencia || 'N/A'}
-                      </td>
-                      <td className="py-3 px-4 text-slate-600 dark:text-slate-400">
-                        {expense.nombre_cajero || 'Taquilla'}
-                      </td>
-                      <td className="py-3 px-4 text-right font-mono font-bold text-rose-600 dark:text-rose-400 whitespace-nowrap">
-                        {formatCurrency(expense.monto, expense.moneda)}
-                      </td>
-                      <td className="py-3 px-4 text-center whitespace-nowrap">
-                        {expense.rechazado ? (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 dark:bg-rose-500/15 text-rose-700 dark:text-rose-400 border border-rose-200 dark:border-rose-500/30" title={expense.motivo_rechazo || 'Rechazado por administración'}>
-                            <XCircle className="w-3 h-3" />
-                            Rechazado
-                          </span>
-                        ) : expense.confirmado ? (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-500/30" title="Gasto formalmente confirmado por el Administrador en Operadora CMS">
-                            <CheckCircle2 className="w-3 h-3" />
-                            Confirmado Admin
-                          </span>
-                        ) : (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 dark:bg-amber-500/15 text-amber-700 dark:text-amber-400 border border-amber-200 dark:border-amber-500/30" title="Pendiente de aprobación por el Administrador en Operadora CMS">
-                            <Clock className="w-3 h-3" />
-                            Pendiente Admin
-                          </span>
-                        )}
-                      </td>
-                      <td className="py-3 px-4 text-center whitespace-nowrap">
-                        {(!expense.confirmado || isSupervisor) && expense.id ? (
-                          <button
-                            onClick={() => handleDeleteExpense(expense.id)}
-                            className="p-1.5 rounded-lg text-slate-400 dark:text-slate-500 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-500/10 transition-colors cursor-pointer"
-                            title="Eliminar gasto"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
-                        ) : (
-                          <span className="text-slate-400 dark:text-slate-600 text-[11px]">-</span>
-                        )}
-                      </td>
-                    </tr>
-                  );
-                })
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
+      </ModalDrawer>
     </div>
   );
 };

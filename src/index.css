@@ -3,462 +3,103 @@
 
 @layer base {
   :root {
-    --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
-    --font-mono: 'JetBrains Mono', monospace;
+    --font-sans: 'Inter', 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    color-scheme: light;
   }
+
+  html.dark {
+    color-scheme: dark;
+  }
+
   body {
     font-family: var(--font-sans);
-    background-color: #071217;
-    color: #f1f5f9;
+    background-color: #F5F7FA;
+    color: #0f172a;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  html.dark body {
+    background-color: #09090b;
+    color: #fafafa;
   }
 }
 
-/* Scrollbar personalizado fino y moderno */
+/* Scrollbar minimalista estilo Neo-Banking */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
+
 ::-webkit-scrollbar-track {
-  background: rgba(7, 18, 23, 0.5);
+  background: transparent;
 }
+
 ::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.15);
+  background: rgba(148, 163, 184, 0.45);
   border-radius: 9999px;
 }
+
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(0, 200, 83, 0.5);
+  background: rgba(79, 70, 229, 0.55);
+}
+
+html.dark ::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+html.dark ::-webkit-scrollbar-thumb:hover {
+  background: rgba(99, 102, 241, 0.55);
+}
+
+.scrollbar-none {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.scrollbar-none::-webkit-scrollbar {
+  display: none;
 }
 
 /* Animaciones suaves */
 @keyframes fadeIn {
-  from { opacity: 0; }
-  to { opacity: 1; }
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
+.animate-fadeIn,
 .animate-fade-in {
-  animation: fadeIn 0.15s ease-out forwards;
+  animation: fadeIn 0.18s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
-/* ==========================================================================
-   VISTA CLARA / LIGHT MODE SYSTEM (TAQUILLA POS)
-   ========================================================================== */
-html.light {
-  color-scheme: light;
-}
-
-html.light body {
-  background-color: #f8fafc !important;
-  color: #0f172a !important;
-}
-
-/* Fondo principal y Layout */
-html.light .min-h-screen,
-html.light .min-h-screen.bg-\[\#071217\] {
-  background-color: #f8fafc !important;
-  color: #0f172a !important;
-}
-
-/* Superficies de Tarjetas Principales y Modales */
-html.light .bg-\[\#0D1B22\],
-html.light .bg-\[\#0D1B22\]\/95,
-html.light .bg-\[\#0D1B22\]\/90,
-html.light .bg-\[\#0D1B22\]\/80,
-html.light .bg-\[\#0B151A\],
-html.light .bg-\[\#0B151A\]\/95,
-html.light .bg-\[\#0B151A\]\/90,
-html.light .bg-\[\#0B151A\]\/80,
-html.light .bg-\[\#071510\],
-html.light .bg-\[\#071510\]\/95,
-html.light .bg-\[\#071510\]\/90,
-html.light .bg-\[\#071510\]\/80 {
-  background-color: #ffffff !important;
-  border-color: #e2e8f0 !important;
-  color: #0f172a !important;
-  box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.05), 0 1px 2px -1px rgba(0, 0, 0, 0.05) !important;
-}
-
-/* Encabezados de Modales */
-html.light div[class*="max-w-"][class*="rounded-3xl"] > div:first-child[class*="border-b"],
-html.light div[class*="max-w-"][class*="rounded-3xl"] > div[class*="bg-\[\#0B151A\]\/95"],
-html.light div[class*="max-w-"][class*="rounded-3xl"] > div[class*="bg-\[\#071510\]\/95"],
-html.light div[class*="max-w-"][class*="rounded-3xl"] > div[class*="bg-\[\#0D1B22\]\/95"] {
-  background: linear-gradient(to right, #ffffff, #f8fafc) !important;
-  border-bottom-color: #e2e8f0 !important;
-}
-
-/* Modal Backdrop para Modo Claro y Oscuro */
-[data-modal-backdrop] {
-  background-color: rgba(0, 0, 0, 0.75);
-  backdrop-filter: blur(4px);
-}
-
-html.light [data-modal-backdrop],
-html.light .bg-black\/80,
-html.light .bg-black\/70,
-html.light .bg-black\/60 {
-  background-color: rgba(15, 23, 42, 0.45) !important;
-  backdrop-filter: blur(4px) !important;
-}
-
-/* Sub-tarjetas, contenedores internos y pozos (wells) */
-html.light .bg-\[\#061015\],
-html.light .bg-\[\#071217\],
-html.light .bg-\[\#0a1820\],
-html.light .bg-\[\#0B161B\],
-html.light .bg-\[\#0c1e1c\],
-html.light .bg-\[\#16121b\],
-html.light .bg-\[\#0B221A\],
-html.light .bg-\[\#071318\],
-html.light .bg-\[\#08151D\],
-html.light .bg-slate-950,
-html.light .bg-slate-950\/60,
-html.light .bg-slate-900,
-html.light .bg-slate-900\/90,
-html.light .bg-slate-900\/80,
-html.light .bg-slate-900\/70,
-html.light .bg-slate-900\/60,
-html.light .bg-slate-900\/50,
-html.light .bg-slate-700 {
-  background-color: #f1f5f9 !important;
-  border-color: #cbd5e1 !important;
-  color: #0f172a !important;
-}
-
-/* Header Sticky */
-html.light header.sticky {
-  background-color: rgba(255, 255, 255, 0.95) !important;
-  border-color: #e2e8f0 !important;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05) !important;
-}
-
-/* Navegación desktop y tabs */
-html.light nav.bg-\[\#071217\] {
-  background-color: #f1f5f9 !important;
-  border-color: #e2e8f0 !important;
-}
-
-/* Botones Secundarios, Acciones y Filtros (bg-slate-800 / bg-slate-900) */
-html.light button.bg-slate-800,
-html.light button.bg-slate-800\/90,
-html.light button.bg-slate-800\/80,
-html.light button.bg-slate-800\/70,
-html.light button.bg-slate-800\/60,
-html.light button.bg-slate-800\/50,
-html.light button.bg-slate-900,
-html.light button.bg-slate-900\/90,
-html.light button.bg-slate-900\/80,
-html.light button.bg-slate-900\/60,
-html.light button.bg-slate-700,
-html.light a.bg-slate-800 {
-  background-color: #f1f5f9 !important;
-  color: #1e293b !important;
-  border: 1px solid #cbd5e1 !important;
-  box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.04) !important;
-}
-
-html.light button.bg-slate-800:hover,
-html.light button.bg-slate-800\/90:hover,
-html.light button.bg-slate-800\/80:hover,
-html.light button.bg-slate-800\/70:hover,
-html.light button.bg-slate-800\/60:hover,
-html.light button.bg-slate-900:hover,
-html.light button.bg-slate-900\/90:hover,
-html.light button.bg-slate-900\/60:hover,
-html.light button.bg-slate-700:hover,
-html.light button.hover\:bg-slate-700:hover,
-html.light button.hover\:bg-slate-800:hover,
-html.light a.bg-slate-800:hover {
-  background-color: #e2e8f0 !important;
-  color: #0f172a !important;
-}
-
-/* Badges, Etiquetas y Pastillas (Pills) en Tablas y Tarjetas */
-html.light span.bg-slate-800,
-html.light span.bg-slate-800\/90,
-html.light span.bg-slate-800\/80,
-html.light span.bg-slate-800\/70,
-html.light span.bg-slate-800\/60,
-html.light span.bg-slate-900,
-html.light span.bg-slate-900\/90,
-html.light span.bg-slate-900\/80,
-html.light span.bg-slate-900\/60,
-html.light div.rounded-md.bg-slate-800,
-html.light div.rounded-full.bg-slate-800,
-html.light div.rounded-full.bg-slate-800\/80,
-html.light .bg-slate-800:not(button):not(a),
-html.light .bg-slate-800\/80:not(button):not(a) {
-  background-color: #f1f5f9 !important;
-  color: #334155 !important;
-  border-color: #cbd5e1 !important;
-}
-
-/* Píldoras contenedoras de Subtabs y Filtros */
-html.light .bg-slate-900\/90.border,
-html.light .bg-slate-900\/80.border,
-html.light .bg-slate-900.border,
-html.light .bg-slate-900\/90.border-b {
-  background-color: #f8fafc !important;
-  border-color: #e2e8f0 !important;
-}
-
-/* Declaraciones Juradas y Certificaciones de Conformidad en Actas (Armonía con Screenshot 5) */
-html.light .p-3\.5.rounded-2xl.bg-slate-900\/60,
-html.light div[class*="rounded-2xl"].bg-slate-900\/60,
-html.light .statement-card {
-  background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%) !important;
-  border: 1px solid #fde68a !important;
-  color: #334155 !important;
-  box-shadow: 0 1px 3px rgba(245, 158, 11, 0.08) !important;
-}
-
-html.light .p-3\.5.rounded-2xl.bg-slate-900\/60 strong,
-html.light div[class*="rounded-2xl"].bg-slate-900\/60 strong,
-html.light .statement-card strong {
-  color: #92400e !important;
-}
-
-html.light .p-3\.5.rounded-2xl.bg-slate-900\/60 p,
-html.light .p-3\.5.rounded-2xl.bg-slate-900\/60 .text-slate-300,
-html.light div[class*="rounded-2xl"].bg-slate-900\/60 p,
-html.light div[class*="rounded-2xl"].bg-slate-900\/60 .text-slate-300,
-html.light .statement-card p {
-  color: #475569 !important;
-}
-
-/* Líneas divisorias de firma en Actas */
-html.light .border-slate-500 {
-  border-color: #94a3b8 !important;
-}
-
-/* ==========================================================================
-   ARMONIZACIÓN VISUAL EN TAQUILLA POS (HOME, REPORTES, BALANCE Y DEUDA)
-   ========================================================================== */
-
-/* 1. Welcome Banner en Home (Screenshot 1 - Flecha 1) */
-html.light .from-\[\#0B1325\]\/95,
-html.light .from-\[\#0B1325\] {
-  background: linear-gradient(135deg, #ffffff 0%, #f0fdf4 50%, #f8fafc 100%) !important;
-  border-color: #cbd5e1 !important;
-  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05) !important;
-}
-
-/* 2. Barras de Balance Acumulado / Ecuación Matemática (Screenshot 1 Flecha 2, Screenshot 2 Flecha 1) */
-html.light .via-\[\#0A161C\],
-html.light .to-\[\#0A161C\],
-html.light .bg-\[\#0D1B22\]\/60,
-html.light .bg-\[\#0D1B22\]\/70,
-html.light div[class*="shadow-lg"][class*="rounded-2xl"].bg-gradient-to-r,
-html.light div[class*="shadow-inner"][class*="rounded-2xl"][class*="bg-\[\#0D1B22\]\/60"] {
-  background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%) !important;
-  border-color: #cbd5e1 !important;
-  color: #0f172a !important;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05) !important;
-}
-
-/* 3. Fila de Totales en Tablas de Reporte (Screenshot 2 Flecha 2) */
-html.light tr.bg-\[\#071217\]\/90,
-html.light tr.bg-\[\#071217\]\/80,
-html.light tr.bg-\[\#071217\] {
-  background-color: #f1f5f9 !important;
-  border-top-color: #cbd5e1 !important;
-  color: #0f172a !important;
-}
-
-html.light tr.bg-\[\#071217\]\/90 td,
-html.light tr.bg-\[\#071217\]\/80 td {
-  border-top-color: #cbd5e1 !important;
-}
-
-/* 4. Tarjetas de Deuda / Saldo Pendiente por Moneda (Screenshots 3 y 4) */
-html.light .from-\[\#1c121d\],
-html.light .from-\[\#16121b\] {
-  background: linear-gradient(135deg, #ffffff 0%, #fff1f2 100%) !important;
-  border-color: #fecdd3 !important;
-  box-shadow: 0 4px 6px -1px rgba(225, 29, 72, 0.05) !important;
-}
-
-html.light .from-\[\#0c221d\],
-html.light .from-\[\#0c1e1c\],
-html.light .from-\[\#0B221A\] {
-  background: linear-gradient(135deg, #ffffff 0%, #f0fdf4 100%) !important;
-  border-color: #a7f3d0 !important;
-  box-shadow: 0 4px 6px -1px rgba(16, 185, 129, 0.05) !important;
-}
-
-html.light .from-\[\#0F172A\].to-\[\#1E293B\],
-html.light .from-\[\#0F172A\] {
-  background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%) !important;
-  border-color: #cbd5e1 !important;
-  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05) !important;
-}
-
-/* Cajas de Aviso internas en Tarjetas de Deuda y A Favor */
-html.light .bg-rose-500\/10.border-rose-500\/20 {
-  background-color: #fff1f2 !important;
-  border-color: #fecdd3 !important;
-  color: #9f1239 !important;
-}
-
-html.light .bg-emerald-500\/10.border-emerald-500\/20 {
-  background-color: #f0fdf4 !important;
-  border-color: #a7f3d0 !important;
-  color: #065f46 !important;
-}
-
-/* Bordes en general */
-html.light .border-slate-800,
-html.light .border-slate-800\/80,
-html.light .border-slate-800\/50,
-html.light .border-slate-700,
-html.light .border-slate-700\/80,
-html.light .border-slate-700\/60,
-html.light .border-slate-700\/50,
-html.light .border-slate-900,
-html.light .divide-slate-800\/50,
-html.light .divide-slate-800 {
-  border-color: #e2e8f0 !important;
-}
-
-/* Efectos Hover Globales en Modo Claro */
-html.light .hover\:bg-slate-800\/50:hover,
-html.light .hover\:bg-slate-800\/30:hover,
-html.light .hover\:bg-slate-800:hover,
-html.light .hover\:bg-slate-700:hover {
-  background-color: #f1f5f9 !important;
-}
-
-html.light .hover\:text-white:hover {
-  color: #0f172a !important;
-}
-
-/* Tipografía de Alto Contraste */
-html.light .text-white,
-html.light .text-slate-100,
-html.light .text-slate-200 {
-  color: #0f172a !important;
-}
-
-html.light .text-slate-300 {
-  color: #1e293b !important;
-}
-
-html.light .text-slate-400 {
-  color: #475569 !important;
-}
-
-html.light .text-slate-500 {
-  color: #64748b !important;
-}
-
-/* Enriquecimiento de Colores de Acento para Fondo Claro */
-html.light .text-emerald-400 {
-  color: #059669 !important;
-}
-
-html.light .text-cyan-400 {
-  color: #0891b2 !important;
-}
-
-html.light .text-sky-400 {
-  color: #0284c7 !important;
-}
-
-html.light .text-amber-400,
-html.light .text-amber-300 {
-  color: #b45309 !important;
-}
-
-html.light .text-rose-400,
-html.light .text-rose-300 {
-  color: #e11d48 !important;
-}
-
-html.light .text-yellow-400 {
-  color: #ca8a04 !important;
-}
-
-/* Formularios: Inputs, Selects, Textareas */
-html.light input:not([type="checkbox"]):not([type="radio"]),
-html.light select,
-html.light textarea {
-  background-color: #ffffff !important;
-  color: #0f172a !important;
-  border-color: #cbd5e1 !important;
-}
-
-html.light input:focus,
-html.light select:focus,
-html.light textarea:focus {
-  border-color: #10b981 !important;
-  box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.15) !important;
-}
-
-html.light input:-webkit-autofill,
-html.light input:-webkit-autofill:hover, 
-html.light input:-webkit-autofill:focus {
-  -webkit-text-fill-color: #0f172a !important;
-  -webkit-box-shadow: 0 0 0px 1000px #f8fafc inset !important;
-  transition: background-color 5000s ease-in-out 0s;
-}
-
-html.light input::placeholder,
-html.light textarea::placeholder {
-  color: #94a3b8 !important;
-}
-
-/* Tablas */
-html.light thead,
-html.light thead tr {
-  background-color: #f8fafc !important;
-  border-color: #e2e8f0 !important;
-}
-
-html.light th {
-  color: #475569 !important;
-}
-
-html.light tbody tr {
-  border-color: #f1f5f9 !important;
-}
-
-html.light tbody tr:hover {
-  background-color: #f8fafc !important;
-}
-
-/* Scrollbars en Modo Claro */
-html.light ::-webkit-scrollbar-track {
-  background: #f1f5f9 !important;
-}
-
-html.light ::-webkit-scrollbar-thumb {
-  background: #cbd5e1 !important;
-}
-
-html.light ::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8 !important;
-}
-
-/* Footer */
-html.light footer {
-  background-color: #f8fafc !important;
-  border-color: #e2e8f0 !important;
-  color: #64748b !important;
+/* Utilidad para cifras financieras alineadas */
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
 }
 
 /* Reglas de impresión térmica para POS (58mm / 80mm) */
 @media print {
-  html, body {
+  html,
+  body {
     background: #ffffff !important;
     color: #000000 !important;
     margin: 0 !important;
     padding: 0 !important;
   }
-  
+
   body * {
     visibility: hidden !important;
   }
 
-  #thermal-printable-area, #thermal-printable-area * {
+  #thermal-printable-area,
+  #thermal-printable-area * {
     visibility: visible !important;
   }
 

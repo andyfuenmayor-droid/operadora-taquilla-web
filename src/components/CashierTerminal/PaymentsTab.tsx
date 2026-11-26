@@ -1,27 +1,36 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../context/AuthContext';
-import { useTheme } from '../../context/ThemeContext';
 import { 
   fetchFullCycleMetrics, 
   clearMetricsCache,
   type CurrencyOperationalMetrics 
 } from '../../utils/operationalDashboard';
 import { formatMoney, getTodayDateString } from '../../utils/formatters';
-import { getCurrencyFlag } from '../../utils/currencies';
-import { 
-  Save, 
-  RefreshCw, 
-  AlertCircle, 
-  CheckCircle2, 
-  XCircle, 
-  Clock, 
-  X, 
-  Users 
+import {
+  Save,
+  RefreshCw,
+  AlertCircle,
+  CheckCircle2,
+  XCircle,
+  Clock,
+  X,
+  Users,
+  Plus,
+  Calendar,
+  CreditCard,
+  Landmark,
+  Truck,
+  User as UserIcon,
+  Lock,
+  Coins,
+  KeyRound,
+  Info,
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { realtimeBroadcast } from '../../utils/realtimeBroadcast';
 import { notificationService } from '../../utils/notificationService';
+import { ModalDrawer } from '../Common/ModalDrawer';
 
 interface PaymentRow {
   id: number;
@@ -43,7 +52,6 @@ interface PaymentRow {
 
 export const PaymentsTab: React.FC = () => {
   const { user, agency, systemCycle, assignedCurrencies, assignedSystems, isDayClosed } = useAuth();
-  const { isLight } = useTheme();
   
   // Fecha seleccionada para ver pagos (por defecto hoy o hasta del ciclo)
   const defaultFecha = systemCycle?.hasta || getTodayDateString();
@@ -68,6 +76,7 @@ export const PaymentsTab: React.FC = () => {
   const [loadingPayments, setLoadingPayments] = useState(false);
 
   // Formulario nuevo pago
+  const [drawerOpen, setDrawerOpen] = useState(false);
   const [fechaPago, setFechaPago] = useState(defaultFecha);
   const [monedaPago, setMonedaPago] = useState(assignedCurrencies[0] || 'BS');
   const [montoPago, setMontoPago] = useState<number | ''>('');
@@ -516,38 +525,37 @@ export const PaymentsTab: React.FC = () => {
   const renderStatusBadge = (confirmado?: boolean, rechazado?: boolean) => {
     if (rechazado) {
       return (
-        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-500/15 text-rose-400 border border-rose-500/30">
-          <XCircle className="w-3 h-3" />
+        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-rose-50 dark:bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-500/30">
+          <XCircle className="w-3 h-3" strokeWidth={1.75} />
           Rechazado
         </span>
       );
     }
     if (confirmado) {
       return (
-        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
-          <CheckCircle2 className="w-3 h-3" />
+        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 dark:bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-500/30">
+          <CheckCircle2 className="w-3 h-3" strokeWidth={1.75} />
           Confirmado
         </span>
       );
     }
     return (
-      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/15 text-amber-400 border border-amber-500/30">
-        <Clock className="w-3 h-3" />
+      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 dark:bg-zinc-800 text-slate-600 dark:text-zinc-300 border border-slate-200 dark:border-white/10">
+        <Clock className="w-3 h-3" strokeWidth={1.75} />
         Pendiente
       </span>
     );
   };
 
   return (
-    <div className="space-y-6 animate-fadeIn pb-12">
+    <div className="space-y-6 animate-fadeIn pb-8">
       {/* 1. Encabezado de Página y Filtros */}
-      <div className={`flex flex-wrap items-center justify-between gap-4 p-4 rounded-2xl border shadow-md ${
-        isLight ? 'bg-white border-slate-200' : 'bg-[#0D1B22] border-slate-800'
-      }`}>
+      <div className="bg-white dark:bg-zinc-900/70 border border-slate-200/80 dark:border-white/10 rounded-2xl p-4 shadow-xs flex flex-wrap items-center justify-between gap-4 transition-colors">
         <div className="flex flex-wrap items-center gap-3">
           <div className="flex items-center gap-2">
-            <label className={`text-xs font-bold ${isLight ? 'text-slate-700' : 'text-slate-300'}`}>
-              📅 Ver pagos del día:
+            <Calendar className="w-4 h-4 text-slate-400 dark:text-zinc-400" strokeWidth={1.5} />
+            <label className="text-xs font-medium text-slate-600 dark:text-zinc-300">
+              Ver pagos del día:
             </label>
             <input
               type="date"
@@ -556,26 +564,22 @@ export const PaymentsTab: React.FC = () => {
                 setFechaFiltro(e.target.value);
                 setFechaPago(e.target.value);
               }}
-              className={`border rounded-xl px-3 py-1.5 text-xs focus:outline-none focus:border-emerald-500 font-mono font-bold ${
-                isLight ? 'bg-slate-50 border-slate-300 text-slate-900' : 'bg-[#071217] border-slate-700 text-white'
-              }`}
+              className="bg-white dark:bg-zinc-950 border border-slate-200/80 dark:border-white/10 rounded-xl px-3 py-1.5 text-xs text-slate-900 dark:text-zinc-50 font-mono tabular-nums font-medium focus:outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-600/20"
             />
           </div>
 
           {isSupervisor && (
             <div className="flex items-center gap-2">
-              <Users className="w-4 h-4 text-sky-500" />
+              <Users className="w-4 h-4 text-slate-400 dark:text-zinc-400" strokeWidth={1.5} />
               <select
                 value={selectedCashier}
                 onChange={(e) => setSelectedCashier(e.target.value)}
-                className={`border rounded-xl px-3 py-1.5 text-xs focus:outline-none focus:border-emerald-500 font-semibold cursor-pointer ${
-                  isLight ? 'bg-slate-50 border-slate-300 text-slate-900' : 'bg-[#071217] border-slate-700 text-white'
-                }`}
+                className="bg-white dark:bg-zinc-950 border border-slate-200/80 dark:border-white/10 rounded-xl px-3 py-1.5 text-xs text-slate-900 dark:text-zinc-50 font-medium focus:outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-600/20 cursor-pointer"
               >
-                <option value="all">👥 TODOS LOS CAJEROS</option>
+                <option value="all">Todos los cajeros</option>
                 {cashiersList.map((c) => (
                   <option key={c.id} value={c.id}>
-                    👤 {c.nombre}
+                    {c.nombre}
                   </option>
                 ))}
               </select>
@@ -583,35 +587,65 @@ export const PaymentsTab: React.FC = () => {
           )}
         </div>
 
-        <button
-          onClick={handleRefreshAll}
-          disabled={loadingPayments || loadingMetrics}
-          className={`flex items-center gap-2 px-3.5 py-1.5 rounded-xl text-xs font-bold transition-colors cursor-pointer disabled:opacity-50 border ${
-            isLight ? 'bg-slate-100 hover:bg-slate-200 text-slate-700 border-slate-300' : 'bg-slate-800 hover:bg-slate-700 text-slate-200 border-slate-700'
-          }`}
-        >
-          <RefreshCw className={`w-3.5 h-3.5 ${(loadingPayments || loadingMetrics) ? 'animate-spin text-emerald-500' : ''}`} />
-          <span>Actualizar</span>
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            onClick={handleRefreshAll}
+            disabled={loadingPayments || loadingMetrics}
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white dark:bg-zinc-900 hover:bg-slate-50 dark:hover:bg-zinc-800 border border-slate-200/80 dark:border-white/10 text-xs font-medium text-slate-700 dark:text-zinc-200 shadow-xs transition-colors cursor-pointer disabled:opacity-50"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 text-slate-400 ${(loadingPayments || loadingMetrics) ? 'animate-spin text-indigo-600' : ''}`} strokeWidth={1.75} />
+            <span>Actualizar</span>
+          </button>
+
+          {(!isDayClosed || isSupervisor) && (
+            <button
+              type="button"
+              onClick={() => setDrawerOpen(true)}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold shadow-xs transition-colors cursor-pointer"
+            >
+              <Plus className="w-3.5 h-3.5" strokeWidth={2} />
+              <span>Registrar Pago</span>
+            </button>
+          )}
+        </div>
       </div>
 
+      {/* Confirmación visible tras registro */}
+      {successMsg && !drawerOpen && (
+        <div className="p-3.5 rounded-xl bg-emerald-50/80 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/30 text-emerald-700 dark:text-emerald-400 text-xs font-medium flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <CheckCircle2 className="w-4 h-4 shrink-0" strokeWidth={1.75} />
+            <span>{successMsg}</span>
+          </div>
+          <button type="button" onClick={() => setSuccessMsg(null)} className="p-1 hover:opacity-70 cursor-pointer">
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      )}
+
+      {/* Aviso jornada cerrada si aplica */}
+      {isDayClosed && !isSupervisor && (
+        <div className="p-4 rounded-xl bg-amber-50/80 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-700/50 text-amber-800 dark:text-amber-300 text-xs font-medium flex items-center gap-2">
+          <Lock className="w-4 h-4 shrink-0" strokeWidth={1.75} />
+          <span>El día {fechaFiltro} está cerrado para este usuario. No se pueden registrar nuevos pagos.</span>
+        </div>
+      )}
+
       {/* 2. Sección: Estado de Cuenta / Balance por Moneda */}
-      <div className="space-y-2">
+      <div className="space-y-3">
         <div>
-          <h3 className={`text-sm font-extrabold flex items-center gap-2 tracking-wide ${
-            isLight ? 'text-slate-900' : 'text-white'
-          }`}>
-            <span>💳 Estado de Cuenta / Balance por Moneda</span>
+          <h3 className="text-sm font-semibold text-slate-900 dark:text-zinc-50 flex items-center gap-2">
+            <CreditCard className="w-4 h-4 text-slate-400 dark:text-zinc-400" strokeWidth={1.5} />
+            <span>Estado de Cuenta / Balance por Moneda</span>
           </h3>
-          <p className={`text-xs mt-0.5 ${isLight ? 'text-slate-500' : 'text-slate-400'}`}>
+          <p className="text-xs text-slate-500 dark:text-zinc-400 mt-0.5">
             Consulta en tiempo real si tienes deuda pendiente por transferir o saldo a favor en cada moneda asignada para este periodo operativo.
           </p>
         </div>
 
         {/* Grid de Tarjetas de Balance por Moneda */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 pt-1">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {assignedCurrencies.map((mCode) => {
-            const flag = getCurrencyFlag(mCode);
             const metrics = metricsByCurrency[mCode];
             const sym = metrics?.sym || (mCode === 'BS' ? 'Bs.' : mCode === 'USD' ? '$' : 'COP$');
 
@@ -628,161 +662,125 @@ export const PaymentsTab: React.FC = () => {
             const saldoEnCaja = Math.max(0, metCustodia.entradas - metCustodia.entregas);
 
             return (
-              <div 
+              <div
                 key={mCode}
-                className={`border rounded-2xl p-4 shadow-xl flex flex-col justify-between transition-all ${
-                  isDebt 
-                    ? isLight
-                      ? 'bg-gradient-to-br from-rose-50/80 to-white border-rose-300 shadow-sm'
-                      : 'bg-gradient-to-br from-[#1c121d] to-[#0F172A] border-rose-500/30' 
-                    : isFavor 
-                    ? isLight
-                      ? 'bg-gradient-to-br from-emerald-50/80 to-white border-emerald-300 shadow-sm'
-                      : 'bg-gradient-to-br from-[#0c221d] to-[#0F172A] border-emerald-500/30' 
-                    : isLight
-                    ? 'bg-white border-slate-200 shadow-sm'
-                    : 'bg-gradient-to-br from-[#0F172A] to-[#1E293B] border-slate-700/80'
-                }`}
+                className="bg-white dark:bg-zinc-900/70 border border-slate-200/80 dark:border-white/10 rounded-2xl p-5 shadow-xs flex flex-col justify-between transition-colors"
               >
-                {/* Cabecera Tarjeta: Bandera + Moneda + Badge */}
-                <div className="flex items-center justify-between mb-2">
-                  <div className={`font-black text-base flex items-center gap-1.5 ${
-                    isLight ? 'text-slate-900' : 'text-white'
-                  }`}>
-                    <span>{flag}</span>
-                    <span>{mCode}</span>
+                {/* Cabecera Tarjeta: Moneda + Badge Semántico */}
+                <div className="flex items-center justify-between mb-3">
+                  <div className="flex items-center gap-2">
+                    <div className="w-7 h-7 rounded-lg bg-slate-100 dark:bg-zinc-800 border border-slate-200/80 dark:border-white/10 flex items-center justify-center">
+                      <Coins className="w-3.5 h-3.5 text-slate-500 dark:text-zinc-400" strokeWidth={1.5} />
+                    </div>
+                    <span className="font-bold text-sm text-slate-900 dark:text-zinc-50 font-mono">{mCode}</span>
                   </div>
 
                   <div>
                     {isDebt && (
-                      <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold border ${
-                        isLight ? 'bg-rose-100 text-rose-800 border-rose-300' : 'bg-rose-500/15 text-rose-400 border-rose-500/35'
-                      }`}>
-                        🔴 DEUDA PENDIENTE
+                      <span className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[10px] font-semibold bg-rose-50 dark:bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-500/30">
+                        <span className="w-1.5 h-1.5 rounded-full bg-rose-600 dark:bg-rose-400" />
+                        DEUDA PENDIENTE
                       </span>
                     )}
                     {isFavor && (
-                      <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold border ${
-                        isLight ? 'bg-emerald-100 text-emerald-800 border-emerald-300' : 'bg-emerald-500/15 text-emerald-400 border-emerald-500/35'
-                      }`}>
-                        🟢 SALDO A FAVOR
+                      <span className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[10px] font-semibold bg-emerald-50 dark:bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-500/30">
+                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 dark:bg-emerald-400" />
+                        SALDO A FAVOR
                       </span>
                     )}
                     {!isDebt && !isFavor && (
-                      <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold border ${
-                        isLight ? 'bg-slate-100 text-slate-700 border-slate-300' : 'bg-slate-700/40 text-slate-300 border-slate-600/40'
-                      }`}>
-                        ⚪ AL DÍA / SOLVENTE
+                      <span className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[10px] font-semibold bg-slate-100 dark:bg-zinc-800 text-slate-600 dark:text-zinc-300 border border-slate-200 dark:border-white/10">
+                        AL DÍA / SOLVENTE
                       </span>
                     )}
                   </div>
                 </div>
 
-                {/* Monto que debes pagar o saldo a favor */}
+                {/* Monto principal */}
                 <div className="my-2">
-                  <div className={`text-[11px] font-bold uppercase tracking-wider ${
-                    isLight ? 'text-slate-600' : 'text-slate-400'
-                  }`}>
-                    {isDebt ? 'Monto por transferir (Deuda con Operadora)' : (isFavor ? 'Saldo a favor de la Taquilla (Operadora te debe)' : 'Sin deuda pendiente')}
-                  </div>
-                  <div className={`text-2xl sm:text-3xl font-black font-mono tracking-tight mt-0.5 ${
-                    isDebt
-                      ? (isLight ? 'text-rose-700' : 'text-rose-400')
+                  <div className="text-[11px] font-medium text-slate-500 dark:text-zinc-400">
+                    {isDebt
+                      ? 'Monto por transferir (Deuda con Operadora)'
                       : isFavor
-                      ? (isLight ? 'text-emerald-700' : 'text-emerald-400')
-                      : (isLight ? 'text-slate-900' : 'text-slate-200')
-                  }`}>
-                    {isFavor ? `+${sym} ${Math.abs(saldoAct).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : `${sym} ${Math.abs(saldoAct).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
+                      ? 'Saldo a favor de la Taquilla (Operadora te debe)'
+                      : 'Sin deuda pendiente'}
+                  </div>
+                  <div className="text-2xl sm:text-3xl font-bold font-mono tabular-nums tracking-tight text-slate-900 dark:text-zinc-50 mt-1">
+                    {isFavor
+                      ? `+${sym} ${Math.abs(saldoAct).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+                      : `${sym} ${Math.abs(saldoAct).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
                   </div>
                   {isFavor && (
-                    <div className={`mt-1.5 px-2.5 py-1 rounded-lg text-[10px] font-medium border ${
-                      isLight ? 'bg-emerald-50 text-emerald-800 border-emerald-200' : 'bg-emerald-500/10 border-emerald-500/20 text-emerald-300'
-                    }`}>
-                      ✨ Tienes saldo a favor. No necesitas transferir en esta moneda; la operadora debe abonarte este monto.
+                    <div className="mt-2 px-2.5 py-1.5 rounded-lg text-[11px] font-medium border bg-emerald-50/70 dark:bg-emerald-500/10 border-emerald-200 dark:border-emerald-500/20 text-emerald-700 dark:text-emerald-300">
+                      Tienes saldo a favor. No necesitas transferir en esta moneda; la operadora debe abonarte este monto.
                     </div>
                   )}
                   {isDebt && (
-                    <div className={`mt-1.5 px-2.5 py-1 rounded-lg text-[10px] font-medium border ${
-                      isLight ? 'bg-rose-50 text-rose-800 border-rose-200' : 'bg-rose-500/10 border-rose-500/20 text-rose-300'
-                    }`}>
-                      ⚠️ Registra tu pago abajo para liquidar este saldo con la administración.
+                    <div className="mt-2 px-2.5 py-1.5 rounded-lg text-[11px] font-medium border bg-rose-50/70 dark:bg-rose-500/10 border-rose-200 dark:border-rose-500/20 text-rose-700 dark:text-rose-300">
+                      Registra tu pago para liquidar este saldo con la administración.
                     </div>
                   )}
                 </div>
 
-                {/* Desglose de 4 Conceptos */}
-                <div className={`border-t pt-2.5 mt-2 space-y-1 text-xs ${
-                  isLight ? 'border-slate-200' : 'border-slate-700/60'
-                }`}>
+                {/* Desglose vertical tipo recibo */}
+                <div className="border-t border-slate-200/80 dark:border-white/10 pt-3 mt-3 space-y-1.5 text-xs">
                   <div className="flex justify-between items-center">
-                    <span className={isLight ? 'text-slate-600' : 'text-slate-400'}>Saldo Anterior:</span>
-                    <b className={`font-mono ${
-                      saldoAnt < -0.005
-                        ? (isLight ? 'text-emerald-700' : 'text-emerald-400')
+                    <span className="text-slate-500 dark:text-zinc-400">Saldo Anterior</span>
+                    <span className="font-mono tabular-nums tracking-tight font-medium text-slate-900 dark:text-zinc-100">
+                      {saldoAnt < -0.005
+                        ? `+${sym} ${Math.abs(saldoAnt).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} (A favor)`
                         : saldoAnt > 0.005
-                        ? (isLight ? 'text-rose-700' : 'text-rose-400')
-                        : (isLight ? 'text-slate-800' : 'text-slate-200')
-                    }`}>
-                      {saldoAnt < -0.005 
-                        ? `+${sym} ${Math.abs(saldoAnt).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} (A favor)` 
-                        : saldoAnt > 0.005 
-                        ? `${sym} ${saldoAnt.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} (Deuda)` 
+                        ? `${sym} ${saldoAnt.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} (Deuda)`
                         : `${sym} 0.00`}
-                    </b>
+                    </span>
                   </div>
                   <div className="flex justify-between items-center">
-                    <span className={isLight ? 'text-slate-600' : 'text-slate-400'}>Resultado Operativo:</span>
-                    <b className={`font-mono ${
-                      saldoOp < -0.005
-                        ? (isLight ? 'text-emerald-700' : 'text-emerald-400')
-                        : (isLight ? 'text-slate-800' : 'text-slate-200')
-                    }`}>
-                      {saldoOp < -0.005 
-                        ? `+${sym} ${Math.abs(saldoOp).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} (Premios a favor)` 
-                        : saldoOp > 0.005 
-                        ? `${sym} ${saldoOp.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` 
+                    <span className="text-slate-500 dark:text-zinc-400">Resultado Operativo</span>
+                    <span className="font-mono tabular-nums tracking-tight font-medium text-slate-900 dark:text-zinc-100">
+                      {saldoOp < -0.005
+                        ? `+${sym} ${Math.abs(saldoOp).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} (Premios a favor)`
+                        : saldoOp > 0.005
+                        ? `${sym} ${saldoOp.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
                         : `${sym} 0.00`}
-                    </b>
+                    </span>
                   </div>
                   <div className="flex justify-between items-center">
-                    <span className={isLight ? 'text-slate-600' : 'text-slate-400'}>Gastos:</span>
-                    <b className={`font-mono ${isLight ? 'text-slate-800' : 'text-slate-200'}`}>-{sym} {gastos.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</b>
+                    <span className="text-slate-500 dark:text-zinc-400">Gastos</span>
+                    <span className="font-mono tabular-nums tracking-tight font-medium text-slate-900 dark:text-zinc-100">
+                      -{sym} {gastos.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    </span>
                   </div>
                   <div className="flex justify-between items-center">
-                    <span className={isLight ? 'text-slate-600' : 'text-slate-400'}>Pagos Abonados:</span>
-                    <b className={`font-mono ${isLight ? 'text-emerald-700' : 'text-emerald-400'}`}>-{sym} {pagosAbonados.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</b>
+                    <span className="text-slate-500 dark:text-zinc-400">Pagos Abonados</span>
+                    <span className="font-mono tabular-nums tracking-tight font-medium text-slate-900 dark:text-zinc-100">
+                      -{sym} {pagosAbonados.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    </span>
                   </div>
                 </div>
 
-                {/* 🏦 Bloque Destacado: Efectivo Físico en Caja (Exclusivo Rol Supervisor) */}
+                {/* Efectivo Físico en Caja (Supervisor) */}
                 {isSupervisor && (
-                  <div className={`mt-3 border rounded-xl p-3 flex items-center justify-between ${
-                    isLight ? 'bg-emerald-50 border-emerald-200 shadow-xs' : 'bg-[#0B221A] border-emerald-500/30 shadow-inner'
-                  }`}>
+                  <div className="mt-3 border border-slate-200/80 dark:border-white/10 bg-slate-50 dark:bg-zinc-950/60 rounded-xl p-3 flex items-center justify-between gap-2">
                     <div>
-                      <div className={`text-[10px] font-extrabold uppercase tracking-wider flex items-center gap-1 ${
-                        isLight ? 'text-emerald-800' : 'text-emerald-300'
-                      }`}>
-                        <span>🏦</span>
+                      <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-zinc-400 flex items-center gap-1.5">
+                        <Landmark className="w-3.5 h-3.5 text-slate-400" strokeWidth={1.5} />
                         <span>Efectivo Disponible en Caja</span>
                       </div>
-                      <div className={`text-lg font-black font-mono mt-0.5 ${
-                        isLight ? 'text-emerald-700' : 'text-emerald-400'
-                      }`}>
+                      <div className="text-base font-bold font-mono tabular-nums tracking-tight text-slate-900 dark:text-zinc-50 mt-0.5">
                         {sym} {saldoEnCaja.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                       </div>
-                      <div className={`text-[9px] font-sans ${
-                        isLight ? 'text-emerald-700' : 'text-emerald-300/70'
-                      }`}>
-                        {saldoEnCaja > 0 ? 'Para pago de premios a clientes, gastos y entregas' : 'Sin efectivo en custodia / Caja al día'}
+                      <div className="text-[10px] text-slate-500 dark:text-zinc-400">
+                        {saldoEnCaja > 0 ? 'Para pago de premios, gastos y entregas' : 'Sin efectivo en custodia / Caja al día'}
                       </div>
                     </div>
-                    <span className={`text-[10px] font-bold px-2.5 py-1 rounded-md border font-mono ${
-                      saldoEnCaja > 0 
-                        ? isLight ? 'text-emerald-800 bg-emerald-100 border-emerald-300' : 'text-emerald-300 bg-emerald-500/20 border-emerald-500/40' 
-                        : isLight ? 'text-slate-600 bg-slate-100 border-slate-300' : 'text-slate-400 bg-slate-800 border-slate-700'
-                    }`}>
-                      {saldoEnCaja > 0 ? '🟢 En Caja' : '⚪ $0.00'}
+                    <span
+                      className={`text-[10px] font-semibold px-2 py-0.5 rounded-full border font-mono ${
+                        saldoEnCaja > 0
+                          ? 'text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-500/15 border-emerald-200 dark:border-emerald-500/30'
+                          : 'text-slate-500 dark:text-zinc-400 bg-white dark:bg-zinc-900 border-slate-200 dark:border-white/10'
+                      }`}
+                    >
+                      {saldoEnCaja > 0 ? 'En Caja' : '$0.00'}
                     </span>
                   </div>
                 )}
@@ -792,44 +790,46 @@ export const PaymentsTab: React.FC = () => {
         </div>
       </div>
 
-      {/* 3. Comprobante PIN de Entrega a Cobrador Activo (si se generó uno) */}
+      {/* 3. Comprobante PIN de Entrega a Cobrador Activo */}
       {activeDelivery && (
-        <div className={`${isLight ? 'bg-gradient-to-r from-emerald-50 via-white to-sky-50 border-2 border-emerald-500 shadow-xl' : 'bg-gradient-to-r from-emerald-950/80 via-[#0D1B22] to-sky-950/80 border-2 border-emerald-500 shadow-2xl'} rounded-3xl p-6 relative text-center animate-fadeIn`}>
+        <div className="bg-slate-950 text-white border border-slate-800 rounded-2xl p-6 relative text-center shadow-sm animate-fadeIn">
           <button
             onClick={() => setActiveDelivery(null)}
-            className={`absolute top-4 right-4 p-2 rounded-xl transition-colors cursor-pointer ${isLight ? 'text-slate-500 hover:text-slate-800 bg-slate-100 hover:bg-slate-200' : 'text-slate-400 hover:text-white bg-slate-800 hover:bg-slate-700'}`}
+            className="absolute top-4 right-4 p-2 rounded-xl text-slate-400 hover:text-white bg-white/5 hover:bg-white/10 transition-colors cursor-pointer"
           >
-            <X className="w-4 h-4" />
+            <X className="w-4 h-4" strokeWidth={1.75} />
           </button>
 
           <div className="flex items-center justify-between mb-2">
-            <h4 className={`text-base font-extrabold flex items-center gap-2 ${isLight ? 'text-emerald-700' : 'text-emerald-400'}`}>
-              <span>🛵 Comprobante de Entrega a Cobrador</span>
+            <h4 className="text-sm font-semibold text-white flex items-center gap-2">
+              <Truck className="w-4 h-4 text-indigo-400" strokeWidth={1.75} />
+              <span>Comprobante de Entrega a Cobrador</span>
             </h4>
-            <span className={`${isLight ? 'bg-emerald-100 text-emerald-800 border-emerald-300' : 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30'} px-2.5 py-0.5 rounded-md text-xs font-black border`}>
+            <span className="bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 px-2.5 py-0.5 rounded-full text-[11px] font-semibold">
               PIN ACTIVO
             </span>
           </div>
 
-          <p className={`text-xs mt-1 max-w-md mx-auto ${isLight ? 'text-slate-600' : 'text-slate-300'}`}>
+          <p className="text-xs mt-1 max-w-md mx-auto text-slate-400">
             Díctale este PIN de 6 dígitos al Cobrador de Ruta para validar la recepción del efectivo en 1 segundo:
           </p>
 
-          <div className={`${isLight ? 'bg-white border-2 border-emerald-500 shadow-md' : 'bg-slate-900 border-2 border-emerald-400 shadow-xl'} rounded-2xl py-3 px-6 max-w-xs mx-auto my-4`}>
-            <span className={`text-[10px] font-bold uppercase tracking-widest block ${isLight ? 'text-emerald-700' : 'text-emerald-400'}`}>
-              🔢 CÓDIGO PIN (6 DÍGITOS)
+          <div className="bg-white/5 border border-white/15 rounded-2xl py-3.5 px-6 max-w-xs mx-auto my-4">
+            <span className="text-[10px] font-semibold uppercase tracking-widest text-indigo-300 flex items-center justify-center gap-1.5 mb-1">
+              <KeyRound className="w-3 h-3" strokeWidth={1.75} />
+              <span>CÓDIGO PIN (6 DÍGITOS)</span>
             </span>
-            <span className={`text-4xl font-black font-mono tracking-[0.25em] ${isLight ? 'text-slate-900' : 'text-white'}`}>
+            <span className="text-4xl font-bold font-mono tabular-nums tracking-[0.25em] text-white">
               {activeDelivery.pin}
             </span>
           </div>
 
-          <div className={`grid grid-cols-2 gap-2 text-xs max-w-md mx-auto ${isLight ? 'text-slate-600' : 'text-slate-300'}`}>
-            <div><b>🏢 Agencia:</b> {activeDelivery.agencia}</div>
-            <div><b>📅 Fecha:</b> {activeDelivery.fecha}</div>
+          <div className="grid grid-cols-2 gap-2 text-xs max-w-md mx-auto text-slate-300">
+            <div><strong className="text-slate-400 font-medium">Agencia:</strong> {activeDelivery.agencia}</div>
+            <div><strong className="text-slate-400 font-medium">Fecha:</strong> <span className="font-mono">{activeDelivery.fecha}</span></div>
             <div className="col-span-2 text-sm mt-1">
-              <b>💰 Monto:</b>{' '}
-              <span className={`${isLight ? 'text-emerald-700' : 'text-emerald-400'} font-black font-mono text-base`}>
+              <strong className="text-slate-400 font-medium">Monto:</strong>{' '}
+              <span className="text-white font-bold font-mono tabular-nums text-base">
                 {activeDelivery.moneda} {activeDelivery.monto.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
               </span>
             </div>
@@ -838,130 +838,186 @@ export const PaymentsTab: React.FC = () => {
           <div className="mt-4">
             <button
               onClick={() => setActiveDelivery(null)}
-              className={`px-4 py-2 rounded-xl text-xs font-bold transition-colors cursor-pointer ${isLight ? 'bg-slate-100 hover:bg-slate-200 text-slate-700' : 'bg-slate-800 hover:bg-slate-700 text-slate-300'}`}
+              className="px-4 py-2 rounded-xl text-xs font-medium bg-white/10 hover:bg-white/15 text-white transition-colors cursor-pointer"
             >
-              ❌ Cerrar Comprobante
+              Cerrar Comprobante
             </button>
           </div>
         </div>
       )}
 
-      {/* 4. Tabla de Pagos del Día o Mensaje Vacío */}
-      <div className="space-y-2">
+      {/* 4. Tabla de Pagos del Día */}
+      <div className="bg-white dark:bg-zinc-900/70 border border-slate-200/80 dark:border-white/10 rounded-2xl overflow-hidden shadow-xs transition-colors">
+        <div className="p-4 border-b border-slate-200/80 dark:border-white/10 flex justify-between items-center">
+          <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-900 dark:text-zinc-50 flex items-center gap-2">
+            <Landmark className="w-4 h-4 text-slate-400 dark:text-zinc-400" strokeWidth={1.5} />
+            <span>Pagos del Día ({payments.length})</span>
+          </h3>
+        </div>
+
         {payments.length === 0 ? (
-          <div className={`${isLight ? 'bg-sky-50 border-sky-200 text-sky-800' : 'bg-sky-500/10 border-sky-500/20 text-sky-400'} border p-4 rounded-2xl text-xs flex items-center gap-2`}>
-            <AlertCircle className="w-4 h-4 shrink-0" />
-            <span>ℹ️ No hay pagos en este día.</span>
+          <div className="py-10 px-4 text-center space-y-2">
+            <Info className="w-6 h-6 mx-auto text-slate-400 dark:text-zinc-500" strokeWidth={1.5} />
+            <p className="text-xs text-slate-500 dark:text-zinc-400">
+              No hay pagos registrados en este día.
+            </p>
           </div>
         ) : (
-          <div className={`${isLight ? 'bg-white border-slate-200 shadow-sm' : 'bg-[#0D1B22] border-slate-800 shadow-lg'} border rounded-2xl overflow-hidden`}>
-            <div className={`p-4 border-b flex justify-between items-center ${isLight ? 'border-slate-200 bg-slate-50/50' : 'border-slate-800'}`}>
-              <h3 className={`text-xs font-bold uppercase tracking-wider ${isLight ? 'text-slate-900' : 'text-white'}`}>
-                📋 Pagos del Día ({payments.length})
-              </h3>
-            </div>
-
-            <div className="overflow-x-auto">
+          <>
+            {/* Desktop Table */}
+            <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
-                  <tr className={`border-b font-bold uppercase tracking-wider ${isLight ? 'border-slate-200 bg-slate-100 text-slate-700' : 'border-slate-800 bg-[#071217] text-slate-400'}`}>
+                  <tr className="border-b border-slate-200/80 dark:border-white/10 bg-slate-50/80 dark:bg-zinc-950/60 text-slate-500 dark:text-zinc-400 font-semibold uppercase tracking-wider text-[11px]">
                     <th className="py-3 px-4">Fecha</th>
                     <th className="py-3 px-4">Agencia</th>
                     <th className="py-3 px-4">Cajero</th>
                     <th className="py-3 px-4">Pagos Registrados</th>
                     <th className="py-3 px-4">Moneda</th>
                     <th className="py-3 px-4 text-right">Monto</th>
-                    <th className="py-3 px-4 text-center">Conf.</th>
-                    {isSupervisor && (
-                      <th className="py-3 px-4 text-center">Acción Supervisor</th>
-                    )}
+                    <th className="py-3 px-4 text-center">Estado</th>
+                    {isSupervisor && <th className="py-3 px-4 text-center">Acción Supervisor</th>}
                   </tr>
                 </thead>
-                <tbody className={`divide-y font-mono ${isLight ? 'divide-slate-200 text-slate-700' : 'divide-slate-800/60'}`}>
-                  {payments.map((p) => (
-                    <tr key={p.id} className={`${isLight ? 'hover:bg-slate-50' : 'hover:bg-slate-800/30'} transition-colors`}>
-                      <td className={`py-2.5 px-4 font-sans ${isLight ? 'text-slate-800' : 'text-slate-300'}`}>{p.fecha}</td>
-                      <td className={`py-2.5 px-4 font-sans ${isLight ? 'text-slate-600' : 'text-slate-400'}`}>{p.agencia}</td>
-                      <td className={`py-2.5 px-4 font-sans ${isLight ? 'text-slate-800' : 'text-slate-300'}`}>
-                        👤 {p.cajero_id 
-                          ? (cashiersList.find((c) => String(c.id) === String(p.cajero_id))?.nombre || p.nombre_cajero || p.cajero || 'Cajero')
-                          : (p.tipo_pago?.includes('Cobrador') 
-                              ? (p.supervisor_nombre ? `${p.supervisor_nombre} (Supervisor)` : 'Supervisor') 
-                              : (p.supervisor_nombre || agency?.usuario_taquilla || 'Taquilla'))}
-                      </td>
-                      <td className={`py-2.5 px-4 font-sans font-medium ${isLight ? 'text-slate-900' : 'text-white'}`}>{p.tipo_pago}</td>
-                      <td className={`py-2.5 px-4 ${isLight ? 'text-slate-600' : 'text-slate-400'}`}>{p.moneda}</td>
-                      <td className={`py-2.5 px-4 text-right font-bold ${isLight ? 'text-emerald-700' : 'text-emerald-400'}`}>
-                        {formatMoney(p.monto, p.moneda)}
-                      </td>
-                      <td className="py-2.5 px-4 text-center font-sans">
-                        {renderStatusBadge(p.confirmado, p.rechazado)}
-                      </td>
-                      {isSupervisor && (
-                        <td className="py-2.5 px-4 text-center font-sans">
-                          {!p.confirmado && !p.rechazado ? (
-                            <div className="flex items-center justify-center gap-1.5">
-                              <button
-                                disabled={processingId === p.id}
-                                onClick={() => handleConfirmPayment(p)}
-                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[10px] font-bold cursor-pointer disabled:opacity-50"
-                              >
-                                <CheckCircle2 className="w-3 h-3" />
-                                <span>Confirmar</span>
-                              </button>
-                              <button
-                                disabled={processingId === p.id}
-                                onClick={() => handleRejectPayment(p)}
-                                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border text-[10px] font-bold cursor-pointer disabled:opacity-50 ${isLight ? 'bg-rose-50 hover:bg-rose-100 text-rose-700 border-rose-300' : 'bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border-rose-500/30'}`}
-                              >
-                                <XCircle className="w-3 h-3" />
-                                <span>Rechazar</span>
-                              </button>
-                            </div>
-                          ) : (
-                            <span className={`text-[11px] ${isLight ? 'text-slate-500' : 'text-slate-500'}`}>
-                              {p.confirmado ? '✅ Recibido' : 'Rechazado'}
-                            </span>
-                          )}
+                <tbody className="divide-y divide-slate-100 dark:divide-white/5">
+                  {payments.map((p) => {
+                    const cajeroLabel = p.cajero_id
+                      ? cashiersList.find((c) => String(c.id) === String(p.cajero_id))?.nombre || p.nombre_cajero || p.cajero || 'Cajero'
+                      : p.tipo_pago?.includes('Cobrador')
+                      ? p.supervisor_nombre
+                        ? `${p.supervisor_nombre} (Supervisor)`
+                        : 'Supervisor'
+                      : p.supervisor_nombre || agency?.usuario_taquilla || 'Taquilla';
+
+                    return (
+                      <tr key={p.id} className="hover:bg-slate-50/80 dark:hover:bg-white/[0.03] transition-colors">
+                        <td className="py-3 px-4 font-mono tabular-nums text-slate-600 dark:text-zinc-300">{p.fecha}</td>
+                        <td className="py-3 px-4 text-slate-600 dark:text-zinc-400">{p.agencia}</td>
+                        <td className="py-3 px-4 text-slate-900 dark:text-zinc-100">
+                          <span className="inline-flex items-center gap-1.5">
+                            <UserIcon className="w-3.5 h-3.5 text-slate-400 dark:text-zinc-500" strokeWidth={1.5} />
+                            <span>{cajeroLabel}</span>
+                          </span>
                         </td>
-                      )}
-                    </tr>
-                  ))}
+                        <td className="py-3 px-4 font-medium text-slate-900 dark:text-zinc-50">{p.tipo_pago}</td>
+                        <td className="py-3 px-4 font-mono text-slate-500 dark:text-zinc-400">{p.moneda}</td>
+                        <td className="py-3 px-4 text-right font-mono tabular-nums tracking-tight font-semibold text-slate-900 dark:text-zinc-50">
+                          {formatMoney(p.monto, p.moneda)}
+                        </td>
+                        <td className="py-3 px-4 text-center">{renderStatusBadge(p.confirmado, p.rechazado)}</td>
+                        {isSupervisor && (
+                          <td className="py-3 px-4 text-center">
+                            {!p.confirmado && !p.rechazado ? (
+                              <div className="flex items-center justify-center gap-1.5">
+                                <button
+                                  disabled={processingId === p.id}
+                                  onClick={() => handleConfirmPayment(p)}
+                                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-[11px] font-semibold cursor-pointer disabled:opacity-50"
+                                >
+                                  <CheckCircle2 className="w-3 h-3" strokeWidth={1.75} />
+                                  <span>Confirmar</span>
+                                </button>
+                                <button
+                                  disabled={processingId === p.id}
+                                  onClick={() => handleRejectPayment(p)}
+                                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border bg-rose-50 dark:bg-rose-500/10 hover:bg-rose-100 dark:hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 border-rose-200 dark:border-rose-500/30 text-[11px] font-semibold cursor-pointer disabled:opacity-50"
+                                >
+                                  <XCircle className="w-3 h-3" strokeWidth={1.75} />
+                                  <span>Rechazar</span>
+                                </button>
+                              </div>
+                            ) : (
+                              <span className="text-[11px] text-slate-500 dark:text-zinc-400">
+                                {p.confirmado ? 'Recibido' : 'Rechazado'}
+                              </span>
+                            )}
+                          </td>
+                        )}
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
-          </div>
+
+            {/* Mobile Stacked Cards */}
+            <div className="md:hidden divide-y divide-slate-100 dark:divide-white/5">
+              {payments.map((p) => {
+                const cajeroLabel = p.cajero_id
+                  ? cashiersList.find((c) => String(c.id) === String(p.cajero_id))?.nombre || p.nombre_cajero || p.cajero || 'Cajero'
+                  : p.tipo_pago?.includes('Cobrador')
+                  ? p.supervisor_nombre
+                    ? `${p.supervisor_nombre} (Supervisor)`
+                    : 'Supervisor'
+                  : p.supervisor_nombre || agency?.usuario_taquilla || 'Taquilla';
+
+                return (
+                  <div key={p.id} className="p-4 space-y-2.5 text-xs">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-semibold text-slate-900 dark:text-zinc-50">{p.tipo_pago}</span>
+                      <span className="font-mono tabular-nums font-bold text-slate-900 dark:text-zinc-50">
+                        {formatMoney(p.monto, p.moneda)}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between text-[11px] text-slate-500 dark:text-zinc-400">
+                      <span className="font-mono">{p.fecha} &bull; {cajeroLabel}</span>
+                      {renderStatusBadge(p.confirmado, p.rechazado)}
+                    </div>
+                    {isSupervisor && !p.confirmado && !p.rechazado && (
+                      <div className="flex items-center gap-2 pt-1">
+                        <button
+                          disabled={processingId === p.id}
+                          onClick={() => handleConfirmPayment(p)}
+                          className="flex-1 inline-flex items-center justify-center gap-1 py-1.5 rounded-lg bg-indigo-600 text-white text-[11px] font-semibold cursor-pointer disabled:opacity-50"
+                        >
+                          <CheckCircle2 className="w-3.5 h-3.5" />
+                          <span>Confirmar</span>
+                        </button>
+                        <button
+                          disabled={processingId === p.id}
+                          onClick={() => handleRejectPayment(p)}
+                          className="flex-1 inline-flex items-center justify-center gap-1 py-1.5 rounded-lg border border-rose-200 dark:border-rose-500/30 bg-rose-50 dark:bg-rose-500/10 text-rose-600 dark:text-rose-400 text-[11px] font-semibold cursor-pointer disabled:opacity-50"
+                        >
+                          <XCircle className="w-3.5 h-3.5" />
+                          <span>Rechazar</span>
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </>
         )}
       </div>
 
-      {/* 5. Formulario: Registrar Nuevo Pago */}
-      {(!isDayClosed || isSupervisor) ? (
-        <div className={`${isLight ? 'bg-white border-slate-200 shadow-sm' : 'bg-[#0D1B22] border-slate-800 shadow-lg'} border rounded-2xl p-5 space-y-4`}>
-          <div className={`border-b pb-2 ${isLight ? 'border-slate-200' : 'border-slate-800'}`}>
-            <h3 className={`text-sm font-bold uppercase tracking-wider ${isLight ? 'text-slate-900' : 'text-white'}`}>
-              📝 Registrar Nuevo Pago
-            </h3>
-          </div>
-
+      {/* 5. Slide-over Drawer (Desktop) / Bottom Sheet (Mobile): Registrar Nuevo Pago */}
+      <ModalDrawer
+        open={drawerOpen && (!isDayClosed || isSupervisor)}
+        onClose={() => setDrawerOpen(false)}
+        title="Registrar Nuevo Pago"
+        subtitle={agencyName || 'Taquilla POS'}
+        icon={<CreditCard className="w-4 h-4" strokeWidth={1.75} />}
+      >
+        <div className="space-y-4">
           {errorMsg && (
-            <div className={`p-3 rounded-xl border text-xs flex items-center gap-2 ${isLight ? 'bg-rose-50 border-rose-200 text-rose-800' : 'bg-rose-500/10 border-rose-500/20 text-rose-400'}`}>
-              <AlertCircle className="w-4 h-4 shrink-0" />
+            <div className="p-3 rounded-xl border bg-rose-50 dark:bg-rose-500/10 border-rose-200 dark:border-rose-500/30 text-rose-700 dark:text-rose-400 text-xs flex items-center gap-2">
+              <AlertCircle className="w-4 h-4 shrink-0" strokeWidth={1.75} />
               <span>{errorMsg}</span>
             </div>
           )}
 
           {successMsg && (
-            <div className={`p-3 rounded-xl border text-xs flex items-center gap-2 ${isLight ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : 'bg-emerald-500/10 border-emerald-500/20 text-emerald-400'}`}>
-              <CheckCircle2 className="w-4 h-4 shrink-0" />
+            <div className="p-3 rounded-xl border bg-emerald-50 dark:bg-emerald-500/10 border-emerald-200 dark:border-emerald-500/30 text-emerald-700 dark:text-emerald-400 text-xs flex items-center gap-2">
+              <CheckCircle2 className="w-4 h-4 shrink-0" strokeWidth={1.75} />
               <span>{successMsg}</span>
             </div>
           )}
 
           <form onSubmit={handleGuardarPago} className="space-y-4">
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-              {/* Col 1: Fecha */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
               <div>
-                <label className={`block text-[11px] font-semibold mb-1 ${isLight ? 'text-slate-700' : 'text-slate-400'}`}>
+                <label className="block text-xs font-medium text-slate-700 dark:text-zinc-300 mb-1.5">
                   Fecha
                 </label>
                 <input
@@ -969,117 +1025,113 @@ export const PaymentsTab: React.FC = () => {
                   value={fechaPago}
                   onChange={(e) => setFechaPago(e.target.value)}
                   required
-                  className={`w-full border rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-emerald-500 font-mono font-bold ${isLight ? 'bg-slate-50 border-slate-300 text-slate-900 focus:bg-white' : 'bg-[#071217] border-slate-700 text-white'}`}
+                  className="w-full bg-white dark:bg-zinc-950 border border-slate-200/80 dark:border-white/10 rounded-xl px-3.5 py-2 text-xs text-slate-900 dark:text-zinc-50 font-mono tabular-nums focus:outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-600/20"
                 />
               </div>
 
-              {/* Col 2: Moneda */}
               <div>
-                <label className={`block text-[11px] font-semibold mb-1 ${isLight ? 'text-slate-700' : 'text-slate-400'}`}>
+                <label className="block text-xs font-medium text-slate-700 dark:text-zinc-300 mb-1.5">
                   Moneda
                 </label>
                 <select
                   value={monedaPago}
                   onChange={(e) => setMonedaPago(e.target.value)}
-                  className={`w-full border rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-emerald-500 font-bold cursor-pointer ${isLight ? 'bg-slate-50 border-slate-300 text-slate-900 focus:bg-white' : 'bg-[#071217] border-slate-700 text-white'}`}
+                  className="w-full bg-white dark:bg-zinc-950 border border-slate-200/80 dark:border-white/10 rounded-xl px-3.5 py-2 text-xs text-slate-900 dark:text-zinc-50 font-semibold focus:outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-600/20 cursor-pointer"
                 >
                   {assignedCurrencies.map((m) => (
                     <option key={m} value={m}>{m}</option>
                   ))}
                 </select>
               </div>
-
-              {/* Col 3: Monto */}
-              <div>
-                <div className="flex justify-between items-center mb-1">
-                  <label className={`text-[11px] font-semibold ${isLight ? 'text-slate-700' : 'text-slate-400'}`}>
-                    Monto
-                  </label>
-                  {(() => {
-                    const currentSaldoEnCaja = Math.max(0, (custodiaMetrics[monedaPago]?.entradas || 0) - (custodiaMetrics[monedaPago]?.entregas || 0));
-                    if (!isSupervisor || currentSaldoEnCaja <= 0) return null;
-                    return (
-                      <button
-                        type="button"
-                        onClick={() => setMontoPago(currentSaldoEnCaja)}
-                        className={`text-[10px] font-bold cursor-pointer hover:underline ${isLight ? 'text-emerald-700' : 'text-emerald-400'}`}
-                      >
-                        Llenar en Caja: {formatMoney(currentSaldoEnCaja, monedaPago)}
-                      </button>
-                    );
-                  })()}
-                </div>
-                <input
-                  type="number"
-                  step="0.01"
-                  min="0.01"
-                  required
-                  value={montoPago}
-                  onChange={(e) => setMontoPago(e.target.value === '' ? '' : parseFloat(e.target.value))}
-                  placeholder="0.00"
-                  className={`w-full border rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-emerald-500 font-mono font-bold ${isLight ? 'bg-slate-50 border-slate-300 text-slate-900 focus:bg-white' : 'bg-[#071217] border-slate-700 text-white'}`}
-                />
-              </div>
-
-              {/* Col 4: Tipo Pago / Concepto */}
-              <div>
-                <label className={`block text-[11px] font-semibold mb-1 ${isLight ? 'text-slate-700' : 'text-slate-400'}`}>
-                  Tipo Pago / Concepto
-                </label>
-                <select
-                  value={tipoPago}
-                  onChange={(e) => setTipoPago(e.target.value)}
-                  className={`w-full border rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-emerald-500 font-semibold cursor-pointer ${isLight ? 'bg-slate-50 border-slate-300 text-slate-900 focus:bg-white' : 'bg-[#071217] border-slate-700 text-white'}`}
-                >
-                  {paymentTypeOptions.map((opt) => (
-                    <option key={opt} value={opt}>{opt}</option>
-                  ))}
-                </select>
-              </div>
-
-              {tipoPago.includes('Cobrador') && (
-                <div className={`sm:col-span-2 lg:col-span-4 p-3 rounded-xl border flex flex-wrap items-center justify-between gap-3 ${isLight ? 'bg-sky-50/80 border-sky-200' : 'bg-slate-900/70 border-sky-500/30'}`}>
-                  <div className="flex items-center gap-2">
-                    <span className={`text-xs font-bold ${isLight ? 'text-sky-800' : 'text-sky-400'}`}>🛵 Seleccione el Cobrador de Ruta:</span>
-                    <span className={`text-[11px] ${isLight ? 'text-slate-600' : 'text-slate-400'}`}>Se generará un PIN de 6 dígitos para validar la entrega en ruta</span>
-                  </div>
-                  <select
-                    value={selectedCobradorId}
-                    onChange={(e) => setSelectedCobradorId(e.target.value)}
-                    required
-                    className={`border rounded-xl px-3 py-1.5 text-xs focus:outline-none focus:border-emerald-500 font-semibold cursor-pointer min-w-[240px] ${isLight ? 'bg-white border-slate-300 text-slate-900' : 'bg-[#071217] border-slate-700 text-white'}`}
-                  >
-                    {cobradoresList.length === 0 ? (
-                      <option value="">No hay cobradores activos</option>
-                    ) : (
-                      cobradoresList.map((c) => (
-                        <option key={c.id} value={c.id}>
-                          🛵 {c.nombre} (@{c.usuario})
-                        </option>
-                      ))
-                    )}
-                  </select>
-                </div>
-              )}
             </div>
 
-            {/* Botón Ancho Verde: GUARDAR PAGO */}
+            <div>
+              <div className="flex justify-between items-center mb-1.5">
+                <label className="text-xs font-medium text-slate-700 dark:text-zinc-300">
+                  Monto
+                </label>
+                {(() => {
+                  const currentSaldoEnCaja = Math.max(0, (custodiaMetrics[monedaPago]?.entradas || 0) - (custodiaMetrics[monedaPago]?.entregas || 0));
+                  if (!isSupervisor || currentSaldoEnCaja <= 0) return null;
+                  return (
+                    <button
+                      type="button"
+                      onClick={() => setMontoPago(currentSaldoEnCaja)}
+                      className="text-[11px] font-semibold text-indigo-600 dark:text-indigo-400 cursor-pointer hover:underline font-mono tabular-nums"
+                    >
+                      Llenar en Caja: {formatMoney(currentSaldoEnCaja, monedaPago)}
+                    </button>
+                  );
+                })()}
+              </div>
+              <input
+                type="number"
+                step="0.01"
+                min="0.01"
+                required
+                value={montoPago}
+                onChange={(e) => setMontoPago(e.target.value === '' ? '' : parseFloat(e.target.value))}
+                placeholder="0.00"
+                className="w-full bg-white dark:bg-zinc-950 border border-slate-200/80 dark:border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 dark:text-zinc-50 font-mono tabular-nums font-bold focus:outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-600/20"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-medium text-slate-700 dark:text-zinc-300 mb-1.5">
+                Tipo Pago / Concepto
+              </label>
+              <select
+                value={tipoPago}
+                onChange={(e) => setTipoPago(e.target.value)}
+                className="w-full bg-white dark:bg-zinc-950 border border-slate-200/80 dark:border-white/10 rounded-xl px-3.5 py-2 text-xs text-slate-900 dark:text-zinc-50 font-medium focus:outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-600/20 cursor-pointer"
+              >
+                {paymentTypeOptions.map((opt) => (
+                  <option key={opt} value={opt}>{opt}</option>
+                ))}
+              </select>
+            </div>
+
+            {tipoPago.includes('Cobrador') && (
+              <div className="p-3.5 rounded-xl border border-slate-200/80 dark:border-white/10 bg-slate-50 dark:bg-zinc-950/60 space-y-2">
+                <div>
+                  <span className="text-xs font-semibold text-slate-900 dark:text-zinc-50 flex items-center gap-1.5">
+                    <Truck className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" strokeWidth={1.75} />
+                    <span>Seleccione el Cobrador de Ruta</span>
+                  </span>
+                  <span className="text-[11px] text-slate-500 dark:text-zinc-400 block mt-0.5">
+                    Se generará un PIN de 6 dígitos para validar la entrega en ruta.
+                  </span>
+                </div>
+                <select
+                  value={selectedCobradorId}
+                  onChange={(e) => setSelectedCobradorId(e.target.value)}
+                  required
+                  className="w-full bg-white dark:bg-zinc-900 border border-slate-200/80 dark:border-white/10 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-zinc-50 font-medium focus:outline-none focus:border-indigo-600 cursor-pointer"
+                >
+                  {cobradoresList.length === 0 ? (
+                    <option value="">No hay cobradores activos</option>
+                  ) : (
+                    cobradoresList.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.nombre} (@{c.usuario})
+                      </option>
+                    ))
+                  )}
+                </select>
+              </div>
+            )}
+
             <button
               type="submit"
               disabled={submitting}
-              className="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3 px-4 rounded-xl text-xs sm:text-sm tracking-wider uppercase transition-all flex items-center justify-center gap-2 shadow-sm cursor-pointer disabled:opacity-50"
+              className="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-semibold py-2.5 px-4 rounded-xl text-xs sm:text-sm transition-all flex items-center justify-center gap-2 shadow-xs cursor-pointer disabled:opacity-50"
             >
-              <Save className="w-4 h-4" />
-              <span>{submitting ? 'GUARDANDO...' : '💾 GUARDAR PAGO'}</span>
+              <Save className="w-4 h-4" strokeWidth={1.75} />
+              <span>{submitting ? 'Guardando...' : 'Guardar Pago'}</span>
             </button>
           </form>
         </div>
-      ) : (
-        <div className="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/20 text-amber-400 text-xs flex items-center gap-2">
-          <AlertCircle className="w-4 h-4 shrink-0" />
-          <span>🔒 El día {fechaFiltro} está cerrado para este usuario. No se pueden registrar nuevos pagos.</span>
-        </div>
-      )}
+      </ModalDrawer>
     </div>
   );
 };

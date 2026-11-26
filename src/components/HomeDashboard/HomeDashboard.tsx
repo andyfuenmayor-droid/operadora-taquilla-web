@@ -3,40 +3,48 @@ import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../context/ThemeContext';
 import { formatMoney, formatDate, getTodayDateString } from '../../utils/formatters';
 import { supabase } from '../../lib/supabase';
-import { 
-  fetchFullCycleMetrics, 
+import {
+  fetchFullCycleMetrics,
   clearMetricsCache,
-  type CurrencyOperationalMetrics 
+  type CurrencyOperationalMetrics,
 } from '../../utils/operationalDashboard';
-import { 
-  Calendar, 
-  Phone, 
-  DollarSign, 
-  Calculator, 
-  Award, 
-  TrendingUp, 
-  Unlock, 
-  RefreshCw, 
-  Percent, 
-  CheckCircle2, 
-  Clock, 
-  XCircle 
+import {
+  Calendar,
+  Phone,
+  DollarSign,
+  Calculator,
+  Award,
+  RefreshCw,
+  Percent,
+  CheckCircle2,
+  Clock,
+  XCircle,
+  FileText,
+  Receipt,
+  Landmark,
+  Trophy,
+  ArrowUpRight,
+  Coins,
+  Inbox,
+  TrendingUp,
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { realtimeBroadcast } from '../../utils/realtimeBroadcast';
 import { notificationService } from '../../utils/notificationService';
 import { formatCurrency } from '../../utils/formatters';
+import { SplitAmount } from '../Common/SplitAmount';
 
 interface HomeDashboardProps {
   onNavigate?: (tab: string) => void;
 }
 
-export const HomeDashboard: React.FC<HomeDashboardProps> = () => {
+export const HomeDashboard: React.FC<HomeDashboardProps> = ({ onNavigate }) => {
   const { user, agency, systemCycle, assignedCurrencies, assignedSystems } = useAuth();
-  const { isLight } = useTheme();
+  const { isLight: _isLight } = useTheme();
   const [metricsByCurrency, setMetricsByCurrency] = useState<Record<string, CurrencyOperationalMetrics>>({});
   const [selectedCurrency, setSelectedCurrency] = useState<string>(assignedCurrencies[0] || 'BS');
   const [loading, setLoading] = useState(false);
+  const [ledgerTab, setLedgerTab] = useState<'ventas' | 'pagos' | 'premios' | 'gastos'>('ventas');
 
   const agencyName = agency?.nombre_agencia || '';
   const waNumber = agency?.telefono_whatsapp || agency?.telefono || '';
@@ -96,7 +104,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = () => {
     const unsubConfirmed = realtimeBroadcast.subscribe('PAYMENT_CONFIRMED', (data) => {
       const dataAg = String(data.agencia || '').trim().toUpperCase();
       if (dataAg === safeAgency || dataAg.includes(safeAgency) || safeAgency.includes(dataAg)) {
-        notificationService.showNotification('✅ ¡Pago Bancario Confirmado!', {
+        notificationService.showNotification('¡Pago Bancario Confirmado!', {
           body: `Ref: ${data.referencia || 'N/A'} por ${formatCurrency(Number(data.monto || 0), (data.moneda || 'BS') as any)} ha sido confirmado por ${data.confirmado_por || 'Supervisor'}.`,
           soundType: 'confirmed',
           toastType: 'success',
@@ -113,7 +121,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = () => {
     const unsubRejected = realtimeBroadcast.subscribe('PAYMENT_REJECTED', (data) => {
       const dataAg = String(data.agencia || '').trim().toUpperCase();
       if (dataAg === safeAgency || dataAg.includes(safeAgency) || safeAgency.includes(dataAg)) {
-        notificationService.showNotification('❌ Pago Rechazado', {
+        notificationService.showNotification('Pago Rechazado', {
           body: `Ref: ${data.referencia || 'N/A'} por ${formatCurrency(Number(data.monto || 0), (data.moneda || 'BS') as any)}. Motivo: ${data.motivo_rechazo || data.motivo || 'No especificado'}.`,
           soundType: 'rejected',
           toastType: 'warning',
@@ -200,127 +208,114 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = () => {
   const cycleDesde = systemCycle?.desde || todayStr;
   const cycleHasta = systemCycle?.hasta || todayStr;
   const cycleRangeStr = `${cycleDesde} al ${cycleHasta}`;
-  const cycleSemana = systemCycle?.semana ? `(Sem. ${systemCycle.semana})` : '';
+  const cycleSemana = systemCycle?.semana ? `Sem. ${systemCycle.semana}` : 'Ciclo Actual';
 
   const activeMetrics = metricsByCurrency[selectedCurrency];
+  const heroBalance = activeMetrics?.saldoActual ?? 0;
+  const isHeroDebt = heroBalance > 0.005;
+  const isHeroFavor = heroBalance < -0.005;
+
+  const grossDue = Math.max(0, (activeMetrics?.saldoAnterior ?? 0) + (activeMetrics?.resultadoOp ?? 0));
+  const settledTotal = (activeMetrics?.gastos ?? 0) + (activeMetrics?.pagoBanco ?? 0) + (activeMetrics?.pagoEfectivo ?? 0);
+  const progressPct = grossDue > 0 ? Math.min(100, Math.max(0, Math.round((settledTotal / grossDue) * 100))) : isHeroDebt ? 0 : 100;
 
   const renderStatusBadge = (confirmado?: boolean, rechazado?: boolean) => {
     if (rechazado) {
       return (
-        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-500/15 text-rose-400 border border-rose-500/30">
-          <XCircle className="w-3 h-3" />
+        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-rose-50 dark:bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-500/30">
+          <XCircle className="w-3 h-3" strokeWidth={1.75} />
           Rechazado
         </span>
       );
     }
     if (confirmado) {
       return (
-        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
-          <CheckCircle2 className="w-3 h-3" />
+        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 dark:bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-500/30">
+          <CheckCircle2 className="w-3 h-3" strokeWidth={1.75} />
           Confirmado
         </span>
       );
     }
     return (
-      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/15 text-amber-400 border border-amber-500/30">
-        <Clock className="w-3 h-3" />
+      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 dark:bg-zinc-800 text-slate-600 dark:text-zinc-300 border border-slate-200 dark:border-white/10">
+        <Clock className="w-3 h-3" strokeWidth={1.75} />
         Pendiente
       </span>
     );
   };
 
+  const ventasCount = activeMetrics?.ventasDetalle.length ?? 0;
+  const pagosCount = activeMetrics?.pagosOrdinariosDetalle.length ?? 0;
+  const premiosCount = activeMetrics?.pagosPremiosDetalle.length ?? 0;
+  const gastosCount = activeMetrics?.gastosDetalle.length ?? 0;
+  const hasParticipation = Boolean(
+    activeMetrics?.ventasDetalle.some((r) => (r.participacion_pct || 0) > 0 || (r.participacion_monto || 0) > 0)
+  );
+
+  const heroFormatted = isHeroFavor
+    ? `+${formatMoney(Math.abs(heroBalance), selectedCurrency)}`
+    : formatMoney(Math.abs(heroBalance), selectedCurrency);
+
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6 animate-fadeIn">
-      {/* 1. Welcome Banner */}
-      <div className={`${
-        isLight
-          ? 'bg-gradient-to-br from-white via-slate-50 to-emerald-50/30 border-slate-200/90 shadow-sm'
-          : 'bg-gradient-to-br from-[#0B1325]/95 via-[#0D1B2A]/95 to-[#071217]/95 border-slate-800 shadow-2xl backdrop-blur-md'
-      } border rounded-3xl p-6 relative overflow-hidden`}>
-        <div className={`absolute top-0 right-0 w-96 h-96 ${isLight ? 'bg-emerald-500/10' : 'bg-emerald-500/5'} rounded-full blur-3xl pointer-events-none`} />
-
-        <div className="flex flex-wrap items-center justify-between gap-4 relative z-10">
-          <div>
-            <h2 className={`text-xl sm:text-2xl font-black tracking-tight flex items-center gap-2 ${isLight ? 'text-slate-900' : 'text-white'}`}>
-              <span>👋 ¡Hola, {user?.nombre || user?.usuario}!</span>
+    <div className="space-y-6 animate-fadeIn">
+      {/* 1. Compact Header Summary */}
+      <div className="bg-white dark:bg-zinc-900/70 border border-slate-200/80 dark:border-white/10 rounded-2xl p-5 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4 transition-colors">
+        <div className="space-y-1">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <h2 className="text-lg sm:text-xl font-bold tracking-tight text-slate-900 dark:text-zinc-50">
+              Hola, {user?.nombre || user?.usuario}
             </h2>
-            <div className={`flex flex-wrap items-center gap-2 mt-1.5 text-xs ${isLight ? 'text-slate-600' : 'text-slate-400'}`}>
-              <span className={`font-medium ${isLight ? 'text-slate-700' : 'text-slate-300'}`}>Terminal de Cierre y Liquidación en Tiempo Real</span>
-              {waNumber && (
-                <>
-                  <span>&bull;</span>
-                  <a
-                    href={`https://wa.me/${waNumber.replace(/[^0-9]/g, '')}`}
-                    target="_blank"
-                    rel="noreferrer"
-                    className={`inline-flex items-center gap-1 font-bold px-2 py-0.5 rounded-full border transition-colors ${
-                      isLight
-                        ? 'text-emerald-700 bg-emerald-100/70 border-emerald-300/60 hover:bg-emerald-200/70'
-                        : 'text-emerald-400 hover:text-emerald-300 bg-emerald-500/10 border-emerald-500/20'
-                    }`}
-                  >
-                    <Phone className="w-3 h-3" />
-                    Soporte: {waNumber}
-                  </a>
-                </>
-              )}
-            </div>
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 dark:bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-500/30">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 dark:bg-emerald-400" />
+              CICLO OPERATIVO ACTIVO
+            </span>
+          </div>
+          <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-zinc-400">
+            <span>Terminal de Cierre y Liquidación en Tiempo Real</span>
+            {waNumber && (
+              <>
+                <span className="text-slate-300 dark:text-zinc-700">&bull;</span>
+                <a
+                  href={`https://wa.me/${waNumber.replace(/[^0-9]/g, '')}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1 font-medium text-indigo-600 dark:text-indigo-400 hover:underline"
+                >
+                  <Phone className="w-3 h-3" strokeWidth={1.75} />
+                  <span>Soporte: {waNumber}</span>
+                </a>
+              </>
+            )}
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2.5">
+          <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-50 dark:bg-zinc-950/60 border border-slate-200/80 dark:border-white/10 text-xs text-slate-500 dark:text-zinc-400">
+            <Calendar className="w-3.5 h-3.5 text-slate-400 dark:text-zinc-400" strokeWidth={1.5} />
+            <span className="font-mono tabular-nums text-slate-800 dark:text-zinc-200 font-medium">
+              {formatDate(todayStr)}
+            </span>
+            <span className="text-slate-300 dark:text-zinc-700">|</span>
+            <span className="font-mono tabular-nums text-[11px]">
+              {cycleSemana}: {cycleRangeStr}
+            </span>
           </div>
 
-          <div className="flex flex-col sm:items-end gap-2 text-right">
-            <div className="flex items-center gap-2">
-              <span className={`inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-xs font-bold border ${
-                isLight
-                  ? 'bg-emerald-100 text-emerald-800 border-emerald-300 shadow-xs'
-                  : 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30'
-              }`}>
-                <Unlock className="w-3.5 h-3.5" />
-                🟢 CICLO OPERATIVO ACTIVO
-              </span>
-
-              <button
-                onClick={() => loadData(true)}
-                disabled={loading}
-                title="Actualizar datos operativos"
-                className={`p-1.5 rounded-xl border transition-all cursor-pointer ${
-                  isLight
-                    ? 'bg-white hover:bg-slate-100 text-slate-600 hover:text-slate-900 border-slate-200 shadow-xs'
-                    : 'bg-slate-800/80 hover:bg-slate-700 text-slate-300 hover:text-white border-slate-700'
-                }`}
-              >
-                <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin text-emerald-500' : ''}`} />
-              </button>
-            </div>
-
-            <div className={`text-[11px] mt-1 flex items-center justify-end gap-1.5 flex-wrap ${isLight ? 'text-slate-500' : 'text-slate-400'}`}>
-              <Calendar className={`w-3.5 h-3.5 ${isLight ? 'text-slate-500' : 'text-slate-400'}`} />
-              <span>
-                📅 Hoy: <strong className={`font-mono ${isLight ? 'text-slate-900' : 'text-white'}`}>{formatDate(todayStr)}</strong>
-              </span>
-              <span className={isLight ? 'text-slate-300' : 'text-slate-600'}>|</span>
-              <span>
-                Ciclo Admin {cycleSemana}: <strong className={`font-mono ${isLight ? 'text-slate-800' : 'text-slate-200'}`}>{cycleRangeStr}</strong>
-              </span>
-            </div>
-          </div>
+          <button
+            onClick={() => loadData(true)}
+            disabled={loading}
+            title="Actualizar datos operativos"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white dark:bg-zinc-900 hover:bg-slate-50 dark:hover:bg-zinc-800 border border-slate-200/80 dark:border-white/10 text-xs font-medium text-slate-700 dark:text-zinc-200 shadow-xs transition-colors cursor-pointer disabled:opacity-50"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 text-slate-400 dark:text-zinc-400 ${loading ? 'animate-spin text-indigo-600' : ''}`} strokeWidth={1.75} />
+            <span className="hidden sm:inline">Actualizar</span>
+          </button>
         </div>
       </div>
 
-      {/* 2. Estado de Saldo / Deuda por Moneda Asignada */}
-      <div className={`${isLight ? 'bg-white border-slate-200 shadow-sm' : 'bg-[#0D1B22] border-slate-800 shadow-xl'} border rounded-3xl p-6`}>
-        <div className="flex items-center justify-between mb-4">
-          <div>
-            <h3 className={`text-xs font-bold uppercase tracking-wider flex items-center gap-2 ${isLight ? 'text-slate-800' : 'text-slate-300'}`}>
-              <TrendingUp className="w-4 h-4 text-emerald-500" />
-              Estado de Saldo / Deuda por Moneda Asignada
-            </h3>
-            <p className={`text-[11px] mt-0.5 ${isLight ? 'text-slate-500' : 'text-slate-500'}`}>
-              Monedas asignadas a esta agencia por el administrador
-            </p>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+      {/* 2. Selector de Monedas Asignadas (si hay más de una, o resumen compacto) */}
+      {assignedCurrencies.length > 1 && (
+        <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
           {assignedCurrencies.map((curr) => {
             const m = metricsByCurrency[curr];
             const bal = m?.saldoActual ?? 0;
@@ -329,310 +324,432 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = () => {
             const isFavor = bal < -0.005;
 
             return (
-              <div
-                key={curr}
-                onClick={() => setSelectedCurrency(curr)}
-                className={`border rounded-2xl p-4 flex items-center justify-between cursor-pointer transition-all ${
-                  isLight
-                    ? isSelected 
-                      ? 'border-emerald-500 bg-emerald-50/50 shadow-sm ring-1 ring-emerald-500/30' 
-                      : 'bg-white border-slate-200 hover:border-slate-300 hover:bg-slate-50/60 shadow-xs'
-                    : isSelected 
-                      ? 'border-emerald-500/50 bg-[#0a1820] shadow-[0_0_15px_rgba(16,185,129,0.15)] ring-1 ring-emerald-500/40' 
-                      : 'bg-[#071217] border-slate-800 hover:border-slate-700'
-                }`}
-              >
-                <div>
-                  <div className={`text-xs font-semibold mb-1 flex items-center gap-1.5 ${isLight ? 'text-slate-500' : 'text-slate-400'}`}>
-                    <span className={`w-2 h-2 rounded-full ${isSelected ? 'bg-emerald-500 animate-pulse' : isLight ? 'bg-slate-300' : 'bg-slate-600'}`} />
-                    Moneda: <strong className={isLight ? 'text-slate-900' : 'text-white'}>{curr}</strong>
-                  </div>
-                  <div className={`text-2xl font-black font-mono tracking-tight ${
-                    isDebt 
-                      ? (isLight ? 'text-rose-600' : 'text-rose-400') 
-                      : isFavor 
-                      ? (isLight ? 'text-emerald-600' : 'text-emerald-400') 
-                      : (isLight ? 'text-slate-800' : 'text-slate-200')
-                  }`}>
-                    {loading ? 'Calculando...' : isFavor ? `+${formatMoney(Math.abs(bal), curr)}` : formatMoney(Math.abs(bal), curr)}
-                  </div>
-                  <div className={`text-[10px] mt-1 flex items-center gap-1 ${isLight ? 'text-slate-500' : 'text-slate-400'}`}>
-                    <span className={`w-1.5 h-1.5 rounded-full ${
-                      isDebt ? 'bg-rose-500' : isFavor ? 'bg-emerald-500' : isLight ? 'bg-slate-400' : 'bg-slate-500'
-                    }`} />
-                    {isDebt 
-                      ? 'Deuda pendiente' 
-                      : isFavor 
-                      ? ((user?.rol === 'supervisor' || user?.rol === 'admin') ? 'Saldo a favor / en caja' : 'Saldo a favor') 
-                      : 'Al día / Solvente'}
-                  </div>
-                </div>
-                <div className={`p-3 rounded-xl border transition-all ${
-                  isDebt 
-                    ? (isLight ? 'bg-rose-50 text-rose-600 border-rose-200' : 'bg-rose-500/10 text-rose-400 border-rose-500/20') 
-                    : isFavor 
-                    ? (isLight ? 'bg-emerald-50 text-emerald-600 border-emerald-200' : 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20') 
-                    : (isLight ? 'bg-slate-100 text-slate-600 border-slate-200' : 'bg-slate-800/80 text-slate-400 border-slate-700')
-                }`}>
-                  <DollarSign className="w-5 h-5" />
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* 3. Pestañas de Áreas Operativas por Moneda */}
-      {assignedCurrencies.length > 1 && (
-        <div className={`flex items-center gap-2 border-b pb-2 overflow-x-auto ${isLight ? 'border-slate-200' : 'border-slate-800'}`}>
-          {assignedCurrencies.map((curr) => {
-            const isSelected = selectedCurrency === curr;
-            return (
               <button
                 key={curr}
+                type="button"
                 onClick={() => setSelectedCurrency(curr)}
-                className={`px-5 py-2.5 rounded-2xl font-bold text-xs flex items-center gap-2 transition-all cursor-pointer whitespace-nowrap ${
+                className={`flex items-center gap-2.5 px-3.5 py-2 rounded-xl border text-xs transition-all cursor-pointer whitespace-nowrap ${
                   isSelected
-                    ? isLight
-                      ? 'bg-emerald-100 text-emerald-900 border border-emerald-300 shadow-sm'
-                      : 'bg-gradient-to-r from-emerald-500/20 to-teal-500/20 text-emerald-400 border border-emerald-500/40 shadow-lg shadow-emerald-500/10'
-                    : isLight
-                      ? 'bg-white text-slate-600 hover:text-slate-900 border border-slate-200 hover:bg-slate-50 shadow-xs'
-                      : 'bg-[#0D1B22] text-slate-400 hover:text-slate-200 border border-slate-800 hover:border-slate-700'
+                    ? 'bg-indigo-600 border-indigo-600 text-white shadow-xs font-semibold'
+                    : 'bg-white dark:bg-zinc-900/70 border-slate-200/80 dark:border-white/10 text-slate-600 dark:text-zinc-300 hover:bg-slate-50 dark:hover:bg-zinc-800/80'
                 }`}
               >
-                <span>💱 ÁREA OPERATIVA: <strong>{curr}</strong></span>
+                <Coins className={`w-3.5 h-3.5 ${isSelected ? 'text-white' : 'text-slate-400 dark:text-zinc-400'}`} strokeWidth={1.75} />
+                <span className="font-semibold">{curr}</span>
+                <span
+                  className={`font-mono tabular-nums tracking-tight font-semibold ${
+                    isSelected
+                      ? 'text-indigo-100'
+                      : isDebt
+                      ? 'text-rose-600 dark:text-rose-400'
+                      : isFavor
+                      ? 'text-emerald-600 dark:text-emerald-400'
+                      : 'text-slate-500 dark:text-zinc-400'
+                  }`}
+                >
+                  {loading ? '...' : isFavor ? `+${formatMoney(Math.abs(bal), curr)}` : formatMoney(Math.abs(bal), curr)}
+                </span>
               </button>
             );
           })}
         </div>
       )}
 
-      {/* 4. Resumen Operativo de la Moneda Seleccionada */}
-      <div className="space-y-4">
-        <div className="flex items-center justify-between">
-          <h3 className={`text-sm sm:text-base font-extrabold flex items-center gap-2 ${isLight ? 'text-slate-900' : 'text-white'}`}>
-            <span className={`p-1.5 rounded-lg border ${isLight ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'}`}>
-              📊
-            </span>
-            <span>Resumen Operativo ({selectedCurrency}) - Ciclo Admin: {cycleRangeStr}</span>
-          </h3>
-          {activeMetrics && (
-            <span className={`text-xs font-mono hidden sm:inline-block ${isLight ? 'text-slate-500' : 'text-slate-400'}`}>
-              Moneda: <strong className={isLight ? 'text-emerald-700' : 'text-emerald-400'}>{selectedCurrency}</strong>
-            </span>
-          )}
-        </div>
+      {/* 3. Fila Superior Bento Asimétrica (12 cols: 7 cols Hero + 5 cols Conciliación) */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        {/* Hero Saldo / Deuda Card (7 cols) — Midnight Indigo */}
+        <div className="lg:col-span-7 bg-slate-950 text-white border border-slate-800/80 rounded-2xl p-6 relative overflow-hidden flex flex-col justify-between shadow-sm">
+          <div
+            className="absolute inset-0 pointer-events-none"
+            style={{
+              background:
+                'radial-gradient(circle at 85% 15%, rgba(79, 70, 229, 0.25), transparent 55%), radial-gradient(circle at 15% 90%, rgba(37, 99, 235, 0.14), transparent 50%)',
+            }}
+          />
 
-        {/* 4 Tarjetas de Métricas Operativas */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
-          {/* Ventas */}
-          <div className={`${isLight ? 'bg-white border-slate-200 shadow-sm hover:border-slate-300' : 'bg-[#0D1B22] border-slate-800/80 shadow-md hover:border-slate-700'} border rounded-2xl p-4 relative overflow-hidden group transition-all`}>
-            <div className="flex items-center justify-between mb-2">
-              <span className={`text-xs font-bold uppercase tracking-wider ${isLight ? 'text-slate-500' : 'text-slate-400'}`}>Ventas</span>
-              <div className={`p-2 rounded-xl border ${isLight ? 'bg-emerald-50 text-emerald-600 border-emerald-200' : 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'}`}>
-                <DollarSign className="w-4 h-4" />
+          <div className="relative z-10 flex items-start justify-between gap-4">
+            <div>
+              <div className="flex items-center gap-2 text-xs font-medium text-slate-400 uppercase tracking-wider">
+                <span>Balance Neto &bull; {selectedCurrency}</span>
               </div>
+              <p className="text-xs text-slate-400 mt-0.5">
+                {agencyName || 'Terminal'} &bull; Ciclo {cycleRangeStr}
+              </p>
             </div>
-            <div className={`text-xl sm:text-2xl font-black font-mono ${isLight ? 'text-emerald-700' : 'text-emerald-400'}`}>
-              {loading ? '...' : formatMoney(activeMetrics?.ventas ?? 0, selectedCurrency)}
-            </div>
-            <div className={`text-[10px] mt-1 ${isLight ? 'text-slate-500' : 'text-slate-500'}`}>Total ventas del ciclo</div>
+
+            {isHeroDebt ? (
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-rose-500/15 text-rose-400 border border-rose-500/30 shrink-0">
+                <span className="w-1.5 h-1.5 rounded-full bg-rose-400" />
+                Deuda pendiente
+              </span>
+            ) : isHeroFavor ? (
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 shrink-0">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+                {(user?.rol === 'supervisor' || user?.rol === 'admin') ? 'Saldo a favor / en caja' : 'Saldo a favor'}
+              </span>
+            ) : (
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 shrink-0">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+                Al día / Solvente
+              </span>
+            )}
           </div>
 
-          {/* Comision */}
-          <div className={`${isLight ? 'bg-white border-slate-200 shadow-sm hover:border-slate-300' : 'bg-[#0D1B22] border-slate-800/80 shadow-md hover:border-slate-700'} border rounded-2xl p-4 relative overflow-hidden group transition-all`}>
-            <div className="flex items-center justify-between mb-2">
-              <span className={`text-xs font-bold uppercase tracking-wider ${isLight ? 'text-slate-500' : 'text-slate-400'}`}>Comisión</span>
-              <div className={`p-2 rounded-xl border ${isLight ? 'bg-sky-50 text-sky-600 border-sky-200' : 'bg-sky-500/10 text-sky-400 border-sky-500/20'}`}>
-                <Percent className="w-4 h-4" />
+          {/* Split Decimals Balance */}
+          <div className="relative z-10 my-6">
+            {loading ? (
+              <div className="text-3xl font-bold font-mono tabular-nums text-slate-300">
+                Calculando...
               </div>
+            ) : (
+              <SplitAmount
+                formatted={heroFormatted}
+                integerClassName="text-4xl sm:text-5xl font-bold font-mono tabular-nums tracking-tight text-white"
+                decimalClassName="text-2xl sm:text-3xl font-semibold font-mono tabular-nums text-white/50"
+              />
+            )}
+            <div className="text-xs text-slate-400 mt-1.5">
+              {isHeroDebt
+                ? 'Monto pendiente por liquidar a la operadora en el ciclo vigente.'
+                : isHeroFavor
+                ? 'Saldo positivo a favor de la taquilla tras premios y abonos.'
+                : 'Cuenta conciliada sin saldo pendiente en esta moneda.'}
             </div>
-            <div className={`text-xl sm:text-2xl font-black font-mono ${isLight ? 'text-sky-700' : 'text-sky-400'}`}>
+          </div>
+
+          {/* Subtle Progress Bar & Quick Action */}
+          <div className="relative z-10 space-y-2.5 pt-4 border-t border-white/10">
+            <div className="flex items-center justify-between text-[11px]">
+              <span className="text-slate-400">Progreso de liquidación del ciclo</span>
+              <span className="font-mono tabular-nums text-slate-200 font-semibold">{progressPct}%</span>
+            </div>
+            <div className="w-full h-1.5 bg-white/10 rounded-full overflow-hidden">
+              <div
+                className={`h-full rounded-full transition-all duration-500 ${
+                  isHeroDebt ? 'bg-indigo-500' : 'bg-emerald-500'
+                }`}
+                style={{ width: `${progressPct}%` }}
+              />
+            </div>
+
+            {onNavigate && (
+              <div className="flex items-center justify-between pt-1">
+                <span className="text-[11px] text-slate-400 font-mono tabular-nums">
+                  Abonos + Gastos: {formatMoney(settledTotal, selectedCurrency)}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => onNavigate('pagos')}
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-indigo-300 hover:text-white transition-colors cursor-pointer"
+                >
+                  <span>Registrar pago</span>
+                  <ArrowUpRight className="w-3.5 h-3.5" strokeWidth={1.75} />
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Cascada de Conciliación Vertical — Estado de Cuenta / Recibo Bancario (5 cols) */}
+        <div className="lg:col-span-5 bg-white dark:bg-zinc-900/70 border border-slate-200/80 dark:border-white/10 rounded-2xl p-5 shadow-xs flex flex-col justify-between transition-colors">
+          <div>
+            <div className="flex items-center justify-between pb-3 border-b border-slate-200/80 dark:border-white/10">
+              <div className="flex items-center gap-2">
+                <FileText className="w-4 h-4 text-slate-400 dark:text-zinc-400" strokeWidth={1.5} />
+                <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-zinc-200">
+                  Conciliación ({selectedCurrency})
+                </h3>
+              </div>
+              <span className="text-[11px] font-mono text-slate-400 dark:text-zinc-500">
+                Estado de Cuenta
+              </span>
+            </div>
+
+            {activeMetrics ? (
+              <div className="py-3 space-y-2.5 text-xs">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-slate-500 dark:text-zinc-400">Saldo Anterior</span>
+                  <span className="font-mono tabular-nums tracking-tight font-medium text-slate-900 dark:text-zinc-50">
+                    {formatMoney(activeMetrics.saldoAnterior, selectedCurrency)}
+                  </span>
+                </div>
+
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-slate-500 dark:text-zinc-400">
+                    {(activeMetrics.participacionAgencia ?? 0) > 0 ? '(+) Resultado Neto' : '(+) Resultado del Periodo'}
+                  </span>
+                  <span className="font-mono tabular-nums tracking-tight font-medium text-slate-900 dark:text-zinc-50">
+                    {formatMoney(activeMetrics.resultadoBruto ?? activeMetrics.resultadoOp, selectedCurrency)}
+                  </span>
+                </div>
+
+                {(activeMetrics.participacionAgencia ?? 0) > 0 && (
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-slate-500 dark:text-zinc-400">(-) Participación Agencia</span>
+                    <span className="font-mono tabular-nums tracking-tight font-medium text-slate-900 dark:text-zinc-50">
+                      -{formatMoney(activeMetrics.participacionAgencia, selectedCurrency)}
+                    </span>
+                  </div>
+                )}
+
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-slate-500 dark:text-zinc-400">(-) Gastos Operativos</span>
+                  <span className="font-mono tabular-nums tracking-tight font-medium text-slate-900 dark:text-zinc-50">
+                    -{formatMoney(activeMetrics.gastos, selectedCurrency)}
+                  </span>
+                </div>
+
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-slate-500 dark:text-zinc-400">(-) Pagos Bancos</span>
+                  <span className="font-mono tabular-nums tracking-tight font-medium text-slate-900 dark:text-zinc-50">
+                    -{formatMoney(activeMetrics.pagoBanco, selectedCurrency)}
+                  </span>
+                </div>
+
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-slate-500 dark:text-zinc-400">(-) Pago Efectivo</span>
+                  <span className="font-mono tabular-nums tracking-tight font-medium text-slate-900 dark:text-zinc-50">
+                    -{formatMoney(activeMetrics.pagoEfectivo, selectedCurrency)}
+                  </span>
+                </div>
+
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-slate-500 dark:text-zinc-400">(+) Pago Pérdidas / Premios</span>
+                  <span className="font-mono tabular-nums tracking-tight font-medium text-slate-900 dark:text-zinc-50">
+                    +{formatMoney(activeMetrics.pagoPremios, selectedCurrency)}
+                  </span>
+                </div>
+              </div>
+            ) : (
+              <div className="py-10 text-center text-xs text-slate-400 dark:text-zinc-500">
+                {loading ? 'Cargando movimientos...' : 'Sin datos de conciliación disponibles.'}
+              </div>
+            )}
+          </div>
+
+          {activeMetrics && (
+            <div className="pt-3 border-t border-dashed border-slate-200 dark:border-white/10 flex items-center justify-between gap-2">
+              <span className="text-xs font-semibold text-slate-900 dark:text-zinc-50">
+                Saldo Actual ({selectedCurrency})
+              </span>
+              <span
+                className={`text-sm font-bold font-mono tabular-nums tracking-tight ${
+                  activeMetrics.saldoActual > 0.005
+                    ? 'text-rose-600 dark:text-rose-400'
+                    : activeMetrics.saldoActual < -0.005
+                    ? 'text-emerald-600 dark:text-emerald-400'
+                    : 'text-slate-900 dark:text-zinc-50'
+                }`}
+              >
+                {activeMetrics.saldoActual < -0.005
+                  ? `+${formatMoney(Math.abs(activeMetrics.saldoActual), selectedCurrency)} (A favor)`
+                  : activeMetrics.saldoActual > 0.005
+                  ? `${formatMoney(activeMetrics.saldoActual, selectedCurrency)} (Deuda)`
+                  : formatMoney(0, selectedCurrency)}
+              </span>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* 4. Fila Media: Barra Unificada de KPIs (sin cajas separadas ni colores arcoíris) */}
+      <div className="bg-white dark:bg-zinc-900/70 border border-slate-200/80 dark:border-white/10 rounded-2xl shadow-xs overflow-hidden transition-colors">
+        <div className="grid grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-slate-200/80 dark:divide-white/10">
+          {/* Ventas */}
+          <div className="p-5">
+            <div className="flex items-center justify-between text-xs font-medium text-slate-500 dark:text-zinc-400">
+              <span>Ventas</span>
+              <DollarSign className="w-4 h-4 text-slate-400 dark:text-zinc-400" strokeWidth={1.5} />
+            </div>
+            <div className="mt-2 text-xl sm:text-2xl font-bold font-mono tabular-nums tracking-tight text-slate-900 dark:text-zinc-50">
+              {loading ? '...' : formatMoney(activeMetrics?.ventas ?? 0, selectedCurrency)}
+            </div>
+            <div className="mt-1 text-[11px] text-slate-500 dark:text-zinc-400">
+              Total ventas del ciclo
+            </div>
+          </div>
+
+          {/* Comisión */}
+          <div className="p-5">
+            <div className="flex items-center justify-between text-xs font-medium text-slate-500 dark:text-zinc-400">
+              <span>Comisión</span>
+              <Percent className="w-4 h-4 text-slate-400 dark:text-zinc-400" strokeWidth={1.5} />
+            </div>
+            <div className="mt-2 text-xl sm:text-2xl font-bold font-mono tabular-nums tracking-tight text-slate-900 dark:text-zinc-50">
               {loading ? '...' : formatMoney(activeMetrics?.comisiones ?? 0, selectedCurrency)}
             </div>
-            <div className={`text-[10px] mt-1 ${isLight ? 'text-slate-500' : 'text-slate-500'}`}>Retención de comisiones</div>
+            <div className="mt-1 text-[11px] text-slate-500 dark:text-zinc-400">
+              Retención de comisiones
+            </div>
           </div>
 
           {/* Premios */}
-          <div className={`${isLight ? 'bg-white border-slate-200 shadow-sm hover:border-slate-300' : 'bg-[#0D1B22] border-slate-800/80 shadow-md hover:border-slate-700'} border rounded-2xl p-4 relative overflow-hidden group transition-all`}>
-            <div className="flex items-center justify-between mb-2">
-              <span className={`text-xs font-bold uppercase tracking-wider ${isLight ? 'text-slate-500' : 'text-slate-400'}`}>Premios</span>
-              <div className={`p-2 rounded-xl border ${isLight ? 'bg-purple-50 text-purple-600 border-purple-200' : 'bg-purple-500/10 text-purple-400 border-purple-500/20'}`}>
-                <Award className="w-4 h-4" />
-              </div>
+          <div className="p-5">
+            <div className="flex items-center justify-between text-xs font-medium text-slate-500 dark:text-zinc-400">
+              <span>Premios</span>
+              <Award className="w-4 h-4 text-slate-400 dark:text-zinc-400" strokeWidth={1.5} />
             </div>
-            <div className={`text-xl sm:text-2xl font-black font-mono ${isLight ? 'text-purple-700' : 'text-purple-400'}`}>
+            <div className="mt-2 text-xl sm:text-2xl font-bold font-mono tabular-nums tracking-tight text-slate-900 dark:text-zinc-50">
               {loading ? '...' : formatMoney(activeMetrics?.premios ?? 0, selectedCurrency)}
             </div>
-            <div className={`text-[10px] mt-1 ${isLight ? 'text-slate-500' : 'text-slate-500'}`}>Premios validados / en lotes</div>
+            <div className="mt-1 text-[11px] text-slate-500 dark:text-zinc-400">
+              Premios validados / en lotes
+            </div>
           </div>
 
-          {/* Saldo / Resultado Operativo */}
-          <div className={`${isLight ? 'bg-white border-slate-200 shadow-sm hover:border-slate-300' : 'bg-[#0D1B22] border-slate-800/80 shadow-md hover:border-slate-700'} border rounded-2xl p-4 relative overflow-hidden group transition-all`}>
-            <div className="flex items-center justify-between mb-2">
-              <span className={`text-xs font-bold uppercase tracking-wider ${isLight ? 'text-slate-500' : 'text-slate-400'}`}>Saldo</span>
-              <div className={`p-2 rounded-xl border ${isLight ? 'bg-amber-50 text-amber-600 border-amber-200' : 'bg-amber-500/10 text-amber-400 border-amber-500/20'}`}>
-                <Calculator className="w-4 h-4" />
-              </div>
+          {/* Saldo / Neto */}
+          <div className="p-5">
+            <div className="flex items-center justify-between text-xs font-medium text-slate-500 dark:text-zinc-400">
+              <span>Saldo / Neto</span>
+              <Calculator className="w-4 h-4 text-slate-400 dark:text-zinc-400" strokeWidth={1.5} />
             </div>
-            <div className={`text-xl sm:text-2xl font-black font-mono ${
-              (activeMetrics?.resultadoOp ?? 0) >= 0 
-                ? (isLight ? 'text-emerald-700' : 'text-emerald-400') 
-                : (isLight ? 'text-rose-700' : 'text-rose-400')
-            }`}>
+            <div className="mt-2 text-xl sm:text-2xl font-bold font-mono tabular-nums tracking-tight text-slate-900 dark:text-zinc-50">
               {loading ? '...' : formatMoney(activeMetrics?.resultadoOp ?? 0, selectedCurrency)}
             </div>
-            <div className={`text-[10px] mt-1 ${isLight ? 'text-slate-500' : 'text-slate-500'}`}>
-              {(activeMetrics?.participacionAgencia ?? 0) > 0 ? (
-                <span className="text-sky-400 font-semibold">Neto − Part. ({formatMoney(activeMetrics?.participacionAgencia ?? 0, selectedCurrency)})</span>
-              ) : (
-                'Ventas - Com. - Premios'
-              )}
+            <div className="mt-1 text-[11px] text-slate-500 dark:text-zinc-400">
+              {(activeMetrics?.participacionAgencia ?? 0) > 0
+                ? `Neto − Part. (${formatMoney(activeMetrics?.participacionAgencia ?? 0, selectedCurrency)})`
+                : 'Ventas − Com. − Premios'}
             </div>
           </div>
         </div>
+      </div>
 
-        {/* 5. Barra de Balance Acumulado con la Fórmula Matemática */}
-        {activeMetrics && (
-          <div className={`${
-            isLight
-              ? 'bg-slate-50/90 border-slate-200 shadow-xs'
-              : 'bg-gradient-to-r from-[#0D1B22] via-[#0A161C] to-[#0D1B22] border-slate-800 shadow-lg'
-          } border rounded-2xl p-4 text-xs`}>
-            <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1.5 text-center leading-relaxed font-mono">
-              <span className={isLight ? 'text-slate-600' : 'text-slate-400'}>Saldo Anterior ({selectedCurrency}):</span>
-              <strong className={isLight ? 'text-slate-900' : 'text-white'}>{formatMoney(activeMetrics.saldoAnterior, selectedCurrency)}</strong>
-
-              <span className={`${isLight ? 'text-slate-400' : 'text-slate-600'} font-bold px-0.5`}>+</span>
-
-              <span className={isLight ? 'text-slate-600' : 'text-slate-400'}>
-                {(activeMetrics.participacionAgencia ?? 0) > 0 ? 'Resultado Neto:' : 'Resultado Hoy / Periodo:'}
+      {/* 5. Fila Inferior: Ledger Unificado con Pestañas */}
+      <div className="bg-white dark:bg-zinc-900/70 border border-slate-200/80 dark:border-white/10 rounded-2xl shadow-xs overflow-hidden transition-colors">
+        {/* Tab Headers */}
+        <div className="px-4 sm:px-5 border-b border-slate-200/80 dark:border-white/10 flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-1 overflow-x-auto scrollbar-none">
+            <button
+              type="button"
+              onClick={() => setLedgerTab('ventas')}
+              className={`inline-flex items-center gap-2 px-3 py-3.5 text-xs font-semibold border-b-2 transition-colors whitespace-nowrap cursor-pointer ${
+                ledgerTab === 'ventas'
+                  ? 'border-indigo-600 text-indigo-600 dark:text-indigo-400'
+                  : 'border-transparent text-slate-500 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-zinc-200'
+              }`}
+            >
+              <TrendingUp className="w-3.5 h-3.5" strokeWidth={1.75} />
+              <span>Ventas</span>
+              <span className="px-1.5 py-0.5 rounded-md text-[10px] font-mono tabular-nums bg-slate-100 dark:bg-zinc-800 text-slate-600 dark:text-zinc-300">
+                {ventasCount}
               </span>
-              <strong className={(activeMetrics.resultadoBruto ?? activeMetrics.resultadoOp) >= 0 ? (isLight ? 'text-emerald-700' : 'text-emerald-400') : (isLight ? 'text-rose-700' : 'text-rose-400')}>
-                {formatMoney((activeMetrics.resultadoBruto ?? activeMetrics.resultadoOp), selectedCurrency)}
-              </strong>
+            </button>
 
-              {(activeMetrics.participacionAgencia ?? 0) > 0 && (
-                <>
-                  <span className={`${isLight ? 'text-slate-400' : 'text-slate-600'} font-bold px-0.5`}>-</span>
-                  <span className={isLight ? 'text-slate-600' : 'text-slate-400'}>Part. Agencia:</span>
-                  <strong className={isLight ? 'text-sky-700' : 'text-sky-400'}>
-                    {formatMoney(activeMetrics.participacionAgencia, selectedCurrency)}
-                  </strong>
-                </>
-              )}
+            <button
+              type="button"
+              onClick={() => setLedgerTab('pagos')}
+              className={`inline-flex items-center gap-2 px-3 py-3.5 text-xs font-semibold border-b-2 transition-colors whitespace-nowrap cursor-pointer ${
+                ledgerTab === 'pagos'
+                  ? 'border-indigo-600 text-indigo-600 dark:text-indigo-400'
+                  : 'border-transparent text-slate-500 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-zinc-200'
+              }`}
+            >
+              <Landmark className="w-3.5 h-3.5" strokeWidth={1.75} />
+              <span>Pagos</span>
+              <span className="px-1.5 py-0.5 rounded-md text-[10px] font-mono tabular-nums bg-slate-100 dark:bg-zinc-800 text-slate-600 dark:text-zinc-300">
+                {pagosCount}
+              </span>
+            </button>
 
-              <span className={`${isLight ? 'text-slate-400' : 'text-slate-600'} font-bold px-0.5`}>-</span>
+            <button
+              type="button"
+              onClick={() => setLedgerTab('premios')}
+              className={`inline-flex items-center gap-2 px-3 py-3.5 text-xs font-semibold border-b-2 transition-colors whitespace-nowrap cursor-pointer ${
+                ledgerTab === 'premios'
+                  ? 'border-indigo-600 text-indigo-600 dark:text-indigo-400'
+                  : 'border-transparent text-slate-500 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-zinc-200'
+              }`}
+            >
+              <Trophy className="w-3.5 h-3.5" strokeWidth={1.75} />
+              <span>Premios</span>
+              <span className="px-1.5 py-0.5 rounded-md text-[10px] font-mono tabular-nums bg-slate-100 dark:bg-zinc-800 text-slate-600 dark:text-zinc-300">
+                {premiosCount}
+              </span>
+            </button>
 
-              <span className={isLight ? 'text-slate-600' : 'text-slate-400'}>Gastos:</span>
-              <strong className={isLight ? 'text-slate-900' : 'text-white'}>{formatMoney(activeMetrics.gastos, selectedCurrency)}</strong>
-
-              <span className={`${isLight ? 'text-slate-400' : 'text-slate-600'} font-bold px-0.5`}>-</span>
-
-              <span className={isLight ? 'text-slate-600' : 'text-slate-400'}>Pagos Bancos:</span>
-              <strong className={isLight ? 'text-slate-900' : 'text-white'}>{formatMoney(activeMetrics.pagoBanco, selectedCurrency)}</strong>
-
-              <span className={`${isLight ? 'text-slate-400' : 'text-slate-600'} font-bold px-0.5`}>-</span>
-
-              <span className={isLight ? 'text-slate-600' : 'text-slate-400'}>Pago Efectivo:</span>
-              <strong className={isLight ? 'text-slate-900' : 'text-white'}>{formatMoney(activeMetrics.pagoEfectivo, selectedCurrency)}</strong>
-
-              <span className={`${isLight ? 'text-slate-400' : 'text-slate-600'} font-bold px-0.5`}>+</span>
-
-              <span className={isLight ? 'text-slate-600' : 'text-slate-400'}>Pago Pérdidas / Premios:</span>
-              <strong className={isLight ? 'text-emerald-700' : 'text-emerald-400'}>{formatMoney(activeMetrics.pagoPremios, selectedCurrency)}</strong>
-
-              <span className={`${isLight ? 'text-slate-400' : 'text-slate-600'} font-bold px-0.5`}>=</span>
-
-              <span className={`${isLight ? 'text-slate-800' : 'text-slate-300'} font-bold`}>Saldo Actual ({selectedCurrency}):</span>
-              <strong className={`text-sm sm:text-base px-2.5 py-0.5 rounded-lg border font-mono ${
-                activeMetrics.saldoActual > 0.005
-                  ? (isLight ? 'bg-rose-50 text-rose-700 border-rose-300' : 'bg-rose-500/10 text-rose-400 border-rose-500/30')
-                  : activeMetrics.saldoActual < -0.005
-                  ? (isLight ? 'bg-emerald-50 text-emerald-800 border-emerald-300' : 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30')
-                  : (isLight ? 'bg-slate-100 text-slate-800 border-slate-300' : 'bg-slate-700/20 text-slate-300 border-slate-600')
-              }`}>
-                {activeMetrics.saldoActual < -0.005 
-                  ? `+${formatMoney(Math.abs(activeMetrics.saldoActual), selectedCurrency)} (A favor)` 
-                  : activeMetrics.saldoActual > 0.005 
-                  ? `${formatMoney(activeMetrics.saldoActual, selectedCurrency)} (Deuda)` 
-                  : formatMoney(0, selectedCurrency)}
-              </strong>
-            </div>
+            <button
+              type="button"
+              onClick={() => setLedgerTab('gastos')}
+              className={`inline-flex items-center gap-2 px-3 py-3.5 text-xs font-semibold border-b-2 transition-colors whitespace-nowrap cursor-pointer ${
+                ledgerTab === 'gastos'
+                  ? 'border-indigo-600 text-indigo-600 dark:text-indigo-400'
+                  : 'border-transparent text-slate-500 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-zinc-200'
+              }`}
+            >
+              <Receipt className="w-3.5 h-3.5" strokeWidth={1.75} />
+              <span>Gastos</span>
+              <span className="px-1.5 py-0.5 rounded-md text-[10px] font-mono tabular-nums bg-slate-100 dark:bg-zinc-800 text-slate-600 dark:text-zinc-300">
+                {gastosCount}
+              </span>
+            </button>
           </div>
-        )}
 
-        {/* 6. TABLAS DE ACTIVIDAD DE LA MONEDA */}
-        <div className="space-y-6 pt-2">
-          {/* TABLA 1: Ventas del Ciclo */}
-          <div className={`${isLight ? 'bg-white border-slate-200 shadow-sm' : 'bg-[#0D1B22] border-slate-800 shadow-xl'} border rounded-3xl p-5`}>
-            <div className="flex items-center justify-between mb-4">
-              <h4 className={`text-xs sm:text-sm font-black uppercase tracking-wider flex items-center gap-2 ${isLight ? 'text-slate-900' : 'text-white'}`}>
-                <span>📋</span>
-                <span>Ventas del Ciclo - {selectedCurrency} ({cycleRangeStr})</span>
-              </h4>
-            </div>
+          <span className="hidden sm:inline text-[11px] font-mono tabular-nums text-slate-400 dark:text-zinc-500 py-2">
+            {selectedCurrency} &bull; {cycleRangeStr}
+          </span>
+        </div>
 
-            {(!activeMetrics || activeMetrics.ventasDetalle.length === 0) ? (
-              <div className={`border rounded-2xl p-6 text-center text-xs ${isLight ? 'bg-slate-50 border-slate-200 text-slate-500' : 'bg-[#071217] border-slate-800/80 text-slate-400'}`}>
-                ℹ️ Sin registros de ventas cargados en {selectedCurrency} para este ciclo.
+        {/* TAB 1: VENTAS DEL CICLO */}
+        {ledgerTab === 'ventas' && (
+          <>
+            {!activeMetrics || activeMetrics.ventasDetalle.length === 0 ? (
+              <div className="py-10 px-4 text-center space-y-2">
+                <Inbox className="w-6 h-6 mx-auto text-slate-400 dark:text-zinc-500" strokeWidth={1.5} />
+                <p className="text-xs text-slate-500 dark:text-zinc-400">
+                  Sin registros de ventas cargados en {selectedCurrency} para este ciclo.
+                </p>
               </div>
-            ) : (() => {
-              const hasParticipation = Boolean(activeMetrics.ventasDetalle.some((r) => (r.participacion_pct || 0) > 0 || (r.participacion_monto || 0) > 0));
-              return (
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left text-xs">
+            ) : (
+              <>
+                {/* Desktop Table */}
+                <div className="hidden md:block overflow-x-auto">
+                  <table className="w-full text-left text-xs border-collapse">
                     <thead>
-                      <tr className={`border-b text-[10px] tracking-wider font-bold uppercase ${isLight ? 'border-slate-200 text-slate-500 bg-slate-50/50' : 'border-slate-800 text-slate-400'}`}>
-                        <th className="py-2.5 px-3">Sistema</th>
-                        <th className="py-2.5 px-3">Moneda</th>
-                        <th className="py-2.5 px-3 text-right">Venta</th>
-                        <th className="py-2.5 px-3 text-right">Comisión</th>
-                        <th className="py-2.5 px-3 text-right">Premios</th>
-                        <th className="py-2.5 px-3 text-right">{hasParticipation ? 'Neto Base' : 'Neto'}</th>
+                      <tr className="bg-slate-50/80 dark:bg-zinc-950/60 border-b border-slate-200/80 dark:border-white/10 text-[11px] tracking-wider font-semibold uppercase text-slate-500 dark:text-zinc-400">
+                        <th className="py-3 px-4">Sistema</th>
+                        <th className="py-3 px-4">Moneda</th>
+                        <th className="py-3 px-4 text-right">Venta</th>
+                        <th className="py-3 px-4 text-right">Comisión</th>
+                        <th className="py-3 px-4 text-right">Premios</th>
+                        <th className="py-3 px-4 text-right">{hasParticipation ? 'Neto Base' : 'Neto'}</th>
                         {hasParticipation && (
                           <>
-                            <th className="py-2.5 px-3 text-right">% Part.</th>
-                            <th className="py-2.5 px-3 text-right">Part. Agencia</th>
-                            <th className="py-2.5 px-3 text-right">Neto Operadora</th>
+                            <th className="py-3 px-4 text-right">% Part.</th>
+                            <th className="py-3 px-4 text-right">Part. Agencia</th>
+                            <th className="py-3 px-4 text-right">Neto Operadora</th>
                           </>
                         )}
                       </tr>
                     </thead>
-                    <tbody className={`divide-y font-mono ${isLight ? 'divide-slate-100' : 'divide-slate-800/60'}`}>
+                    <tbody className="divide-y divide-slate-100 dark:divide-white/5">
                       {activeMetrics.ventasDetalle.map((row, idx) => (
-                        <tr key={idx} className={`transition-colors ${isLight ? 'hover:bg-slate-50/80' : 'hover:bg-slate-800/30'}`}>
-                          <td className={`py-2.5 px-3 font-sans font-bold flex items-center gap-1.5 ${isLight ? 'text-slate-900' : 'text-white'}`}>
-                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                        <tr key={idx} className="hover:bg-slate-50/80 dark:hover:bg-white/[0.03] transition-colors">
+                          <td className="py-3 px-4 font-semibold text-slate-900 dark:text-zinc-50">
                             {row.sistema}
                           </td>
-                          <td className={`py-2.5 px-3 font-sans ${isLight ? 'text-slate-600' : 'text-slate-300'}`}>{row.moneda}</td>
-                          <td className={`py-2.5 px-3 text-right font-bold ${isLight ? 'text-emerald-700' : 'text-emerald-400'}`}>
+                          <td className="py-3 px-4 text-slate-500 dark:text-zinc-400 font-mono">{row.moneda}</td>
+                          <td className="py-3 px-4 text-right font-mono tabular-nums tracking-tight font-medium text-slate-900 dark:text-zinc-50">
                             {formatMoney(row.venta, selectedCurrency)}
                           </td>
-                          <td className={`py-2.5 px-3 text-right ${isLight ? 'text-sky-700' : 'text-sky-400'}`}>
+                          <td className="py-3 px-4 text-right font-mono tabular-nums tracking-tight text-slate-600 dark:text-zinc-300">
                             {formatMoney(row.comision, selectedCurrency)}
                           </td>
-                          <td className={`py-2.5 px-3 text-right ${isLight ? 'text-purple-700' : 'text-purple-400'}`}>
+                          <td className="py-3 px-4 text-right font-mono tabular-nums tracking-tight text-slate-600 dark:text-zinc-300">
                             {formatMoney(row.premios, selectedCurrency)}
                           </td>
-                          <td className={`py-2.5 px-3 text-right font-bold ${
-                            row.neto >= 0 ? (isLight ? 'text-slate-800' : 'text-slate-200') : (isLight ? 'text-rose-700' : 'text-rose-400')
-                          }`}>
+                          <td className={`py-3 px-4 text-right font-mono tabular-nums tracking-tight font-semibold ${row.neto < 0 ? 'text-rose-600 dark:text-rose-400' : 'text-slate-900 dark:text-zinc-50'}`}>
                             {formatMoney(row.neto, selectedCurrency)}
                           </td>
                           {hasParticipation && (
                             <>
-                              <td className="py-2.5 px-3 text-right font-bold text-sky-400">
+                              <td className="py-3 px-4 text-right font-mono tabular-nums text-slate-600 dark:text-zinc-300">
                                 {row.participacion_pct ? `${row.participacion_pct}%` : '0%'}
                               </td>
-                              <td className="py-2.5 px-3 text-right font-bold text-sky-400">
+                              <td className="py-3 px-4 text-right font-mono tabular-nums text-slate-600 dark:text-zinc-300">
                                 {row.participacion_monto > 0 ? `-${formatMoney(row.participacion_monto, selectedCurrency)}` : formatMoney(0, selectedCurrency)}
                               </td>
-                              <td className={`py-2.5 px-3 text-right font-bold ${
-                                row.neto_operadora >= 0 ? (isLight ? 'text-emerald-700' : 'text-emerald-400') : (isLight ? 'text-rose-700' : 'text-rose-400')
-                              }`}>
+                              <td className={`py-3 px-4 text-right font-mono tabular-nums font-semibold ${row.neto_operadora < 0 ? 'text-rose-600 dark:text-rose-400' : 'text-slate-900 dark:text-zinc-50'}`}>
                                 {formatMoney(row.neto_operadora, selectedCurrency)}
                               </td>
                             </>
@@ -641,34 +758,30 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = () => {
                       ))}
                     </tbody>
                     <tfoot>
-                      <tr className={`border-t-2 font-mono font-bold text-xs ${isLight ? 'border-slate-300 bg-slate-100/90 text-slate-900' : 'border-slate-700 bg-slate-900/50 text-white'}`}>
-                        <td className="py-2.5 px-3 font-sans">TOTAL</td>
-                        <td className="py-2.5 px-3 font-sans">{selectedCurrency}</td>
-                        <td className={`py-2.5 px-3 text-right ${isLight ? 'text-emerald-700' : 'text-emerald-400'}`}>
+                      <tr className="border-t border-slate-200 dark:border-white/10 bg-slate-50/90 dark:bg-zinc-950/80 font-semibold text-xs text-slate-900 dark:text-zinc-50">
+                        <td className="py-3 px-4">TOTAL</td>
+                        <td className="py-3 px-4 font-mono">{selectedCurrency}</td>
+                        <td className="py-3 px-4 text-right font-mono tabular-nums tracking-tight">
                           {formatMoney(activeMetrics.ventas, selectedCurrency)}
                         </td>
-                        <td className={`py-2.5 px-3 text-right ${isLight ? 'text-sky-700' : 'text-sky-400'}`}>
+                        <td className="py-3 px-4 text-right font-mono tabular-nums tracking-tight">
                           {formatMoney(activeMetrics.comisiones, selectedCurrency)}
                         </td>
-                        <td className={`py-2.5 px-3 text-right ${isLight ? 'text-purple-700' : 'text-purple-400'}`}>
+                        <td className="py-3 px-4 text-right font-mono tabular-nums tracking-tight">
                           {formatMoney(activeMetrics.premios, selectedCurrency)}
                         </td>
-                        <td className={`py-2.5 px-3 text-right ${
-                          (activeMetrics.resultadoBruto ?? activeMetrics.resultadoOp) >= 0 ? (isLight ? 'text-slate-800' : 'text-slate-200') : (isLight ? 'text-rose-700' : 'text-rose-400')
-                        }`}>
+                        <td className="py-3 px-4 text-right font-mono tabular-nums tracking-tight">
                           {formatMoney(activeMetrics.resultadoBruto ?? (activeMetrics.resultadoOp + (activeMetrics.participacionAgencia || 0)), selectedCurrency)}
                         </td>
                         {hasParticipation && (
                           <>
-                            <td className="py-2.5 px-3 text-right font-bold text-sky-400">
+                            <td className="py-3 px-4 text-right font-mono tabular-nums">
                               {activeMetrics.ventasDetalle.length > 0 && activeMetrics.ventasDetalle[0].participacion_pct ? `${activeMetrics.ventasDetalle[0].participacion_pct}%` : '-'}
                             </td>
-                            <td className="py-2.5 px-3 text-right font-bold text-sky-400">
+                            <td className="py-3 px-4 text-right font-mono tabular-nums">
                               {activeMetrics.participacionAgencia > 0 ? `-${formatMoney(activeMetrics.participacionAgencia, selectedCurrency)}` : formatMoney(0, selectedCurrency)}
                             </td>
-                            <td className={`py-2.5 px-3 text-right font-bold ${
-                              activeMetrics.resultadoOp >= 0 ? (isLight ? 'text-emerald-700' : 'text-emerald-400') : (isLight ? 'text-rose-700' : 'text-rose-400')
-                            }`}>
+                            <td className="py-3 px-4 text-right font-mono tabular-nums">
                               {formatMoney(activeMetrics.resultadoOp, selectedCurrency)}
                             </td>
                           </>
@@ -677,204 +790,285 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = () => {
                     </tfoot>
                   </table>
                 </div>
-              );
-            })()}
-          </div>
 
-          {/* TABLA 2: Gastos del Ciclo (si tiene) */}
-          {activeMetrics && activeMetrics.gastosDetalle.length > 0 && (
-            <div className={`${isLight ? 'bg-white border-slate-200 shadow-sm' : 'bg-[#0D1B22] border-slate-800 shadow-xl'} border rounded-3xl p-5`}>
-              <div className="flex items-center justify-between mb-4">
-                <h4 className={`text-xs sm:text-sm font-black uppercase tracking-wider flex items-center gap-2 ${isLight ? 'text-slate-900' : 'text-white'}`}>
-                  <span>💸</span>
-                  <span>Gastos del Ciclo - {selectedCurrency}</span>
-                </h4>
-                <span className={`text-xs font-mono font-bold ${isLight ? 'text-rose-700' : 'text-rose-400'}`}>
-                  Total: {formatMoney(activeMetrics.gastos, selectedCurrency)}
-                </span>
+                {/* Mobile Stacked Cards */}
+                <div className="md:hidden divide-y divide-slate-100 dark:divide-white/5">
+                  {activeMetrics.ventasDetalle.map((row, idx) => (
+                    <div key={idx} className="p-4 space-y-2.5 text-xs">
+                      <div className="flex items-center justify-between">
+                        <span className="font-semibold text-slate-900 dark:text-zinc-50">{row.sistema}</span>
+                        <span className="font-mono tabular-nums font-bold text-slate-900 dark:text-zinc-50">
+                          {formatMoney(hasParticipation ? row.neto_operadora : row.neto, selectedCurrency)}
+                        </span>
+                      </div>
+                      <div className="grid grid-cols-3 gap-2 text-[11px] text-slate-500 dark:text-zinc-400">
+                        <div>
+                          <div>Venta</div>
+                          <div className="font-mono tabular-nums text-slate-900 dark:text-zinc-100 font-medium">
+                            {formatMoney(row.venta, selectedCurrency)}
+                          </div>
+                        </div>
+                        <div>
+                          <div>Comisión</div>
+                          <div className="font-mono tabular-nums text-slate-900 dark:text-zinc-100 font-medium">
+                            {formatMoney(row.comision, selectedCurrency)}
+                          </div>
+                        </div>
+                        <div className="text-right">
+                          <div>Premios</div>
+                          <div className="font-mono tabular-nums text-slate-900 dark:text-zinc-100 font-medium">
+                            {formatMoney(row.premios, selectedCurrency)}
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </>
+            )}
+          </>
+        )}
+
+        {/* TAB 2: PAGOS A OPERADORA */}
+        {ledgerTab === 'pagos' && (
+          <>
+            {!activeMetrics || activeMetrics.pagosOrdinariosDetalle.length === 0 ? (
+              <div className="py-10 px-4 text-center space-y-2">
+                <Landmark className="w-6 h-6 mx-auto text-slate-400 dark:text-zinc-500" strokeWidth={1.5} />
+                <p className="text-xs text-slate-500 dark:text-zinc-400">
+                  Sin pagos ordinarios a la operadora en {selectedCurrency}.
+                </p>
               </div>
+            ) : (
+              <>
+                <div className="hidden md:block overflow-x-auto">
+                  <table className="w-full text-left text-xs border-collapse">
+                    <thead>
+                      <tr className="bg-slate-50/80 dark:bg-zinc-950/60 border-b border-slate-200/80 dark:border-white/10 text-[11px] tracking-wider font-semibold uppercase text-slate-500 dark:text-zinc-400">
+                        <th className="py-3 px-4">Fecha</th>
+                        <th className="py-3 px-4">Agencia / Cajero</th>
+                        <th className="py-3 px-4">Tipo de Pago</th>
+                        <th className="py-3 px-4">Referencia / Banco</th>
+                        <th className="py-3 px-4 text-right">Monto</th>
+                        <th className="py-3 px-4 text-center">Estado</th>
+                        <th className="py-3 px-4">Observación</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100 dark:divide-white/5">
+                      {activeMetrics.pagosOrdinariosDetalle.map((p, idx) => (
+                        <tr key={idx} className="hover:bg-slate-50/80 dark:hover:bg-white/[0.03] transition-colors">
+                          <td className="py-3 px-4 font-mono tabular-nums text-slate-600 dark:text-zinc-300">{formatDate(p.fecha)}</td>
+                          <td className="py-3 px-4">
+                            <div className="font-medium text-slate-900 dark:text-zinc-50">{p.agencia}</div>
+                            <div className="text-[11px] text-slate-500 dark:text-zinc-400">{p.cajero}</div>
+                          </td>
+                          <td className="py-3 px-4 font-medium text-slate-900 dark:text-zinc-100">{p.tipo_pago}</td>
+                          <td className="py-3 px-4 font-mono text-[11px] max-w-[200px] truncate text-slate-500 dark:text-zinc-400" title={p.referencia}>
+                            {p.referencia}
+                          </td>
+                          <td className="py-3 px-4 text-right font-mono tabular-nums tracking-tight font-semibold text-slate-900 dark:text-zinc-50">
+                            {formatMoney(p.monto, selectedCurrency)}
+                          </td>
+                          <td className="py-3 px-4 text-center">{renderStatusBadge(p.confirmado, p.rechazado)}</td>
+                          <td className="py-3 px-4 text-[11px] text-rose-600 dark:text-rose-400">
+                            {p.motivo_rechazo || '-'}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                    <tfoot>
+                      <tr className="border-t border-slate-200 dark:border-white/10 bg-slate-50/90 dark:bg-zinc-950/80 font-semibold text-xs text-slate-900 dark:text-zinc-50">
+                        <td colSpan={4} className="py-3 px-4">TOTAL PAGOS ORDINARIOS</td>
+                        <td className="py-3 px-4 text-right font-mono tabular-nums tracking-tight">
+                          {formatMoney(activeMetrics.pagoBanco + activeMetrics.pagoEfectivo, selectedCurrency)}
+                        </td>
+                        <td colSpan={2} />
+                      </tr>
+                    </tfoot>
+                  </table>
+                </div>
 
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs">
-                  <thead>
-                    <tr className={`border-b text-[10px] tracking-wider font-bold uppercase ${isLight ? 'border-slate-200 text-slate-500 bg-slate-50/50' : 'border-slate-800 text-slate-400'}`}>
-                      <th className="py-2.5 px-3">Fecha</th>
-                      <th className="py-2.5 px-3">Agencia</th>
-                      <th className="py-2.5 px-3">Cajero</th>
-                      <th className="py-2.5 px-3">Concepto</th>
-                      <th className="py-2.5 px-3">Moneda</th>
-                      <th className="py-2.5 px-3 text-right">Monto</th>
-                      <th className="py-2.5 px-3 text-center">Conf.</th>
-                      <th className="py-2.5 px-3">Motivo Rechazo</th>
-                    </tr>
-                  </thead>
-                  <tbody className={`divide-y ${isLight ? 'divide-slate-100' : 'divide-slate-800/60'}`}>
-                    {activeMetrics.gastosDetalle.map((g, idx) => (
-                      <tr key={idx} className={`transition-colors ${isLight ? 'hover:bg-slate-50/80' : 'hover:bg-slate-800/30'}`}>
-                        <td className={`py-2.5 px-3 font-mono ${isLight ? 'text-slate-600' : 'text-slate-300'}`}>{formatDate(g.fecha)}</td>
-                        <td className={`py-2.5 px-3 font-semibold ${isLight ? 'text-slate-900' : 'text-white'}`}>{g.agencia}</td>
-                        <td className={`py-2.5 px-3 ${isLight ? 'text-slate-600' : 'text-slate-400'}`}>{g.cajero}</td>
-                        <td className={`py-2.5 px-3 ${isLight ? 'text-slate-800' : 'text-slate-200'}`}>{g.concepto}</td>
-                        <td className={`py-2.5 px-3 font-mono ${isLight ? 'text-slate-600' : 'text-slate-400'}`}>{g.moneda}</td>
-                        <td className={`py-2.5 px-3 text-right font-mono font-bold ${isLight ? 'text-rose-700' : 'text-rose-400'}`}>
+                <div className="md:hidden divide-y divide-slate-100 dark:divide-white/5">
+                  {activeMetrics.pagosOrdinariosDetalle.map((p, idx) => (
+                    <div key={idx} className="p-4 space-y-2 text-xs">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-semibold text-slate-900 dark:text-zinc-50">{p.tipo_pago}</span>
+                        <span className="font-mono tabular-nums font-bold text-slate-900 dark:text-zinc-50">
+                          {formatMoney(p.monto, selectedCurrency)}
+                        </span>
+                      </div>
+                      <div className="flex items-center justify-between text-[11px] text-slate-500 dark:text-zinc-400">
+                        <span className="font-mono">{formatDate(p.fecha)} &bull; {p.cajero}</span>
+                        {renderStatusBadge(p.confirmado, p.rechazado)}
+                      </div>
+                      {p.referencia && (
+                        <div className="text-[11px] font-mono text-slate-500 dark:text-zinc-400 truncate">
+                          Ref: {p.referencia}
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </>
+            )}
+          </>
+        )}
+
+        {/* TAB 3: PREMIOS / REPOSICIÓN */}
+        {ledgerTab === 'premios' && (
+          <>
+            {!activeMetrics || activeMetrics.pagosPremiosDetalle.length === 0 ? (
+              <div className="py-10 px-4 text-center space-y-2">
+                <Trophy className="w-6 h-6 mx-auto text-slate-400 dark:text-zinc-500" strokeWidth={1.5} />
+                <p className="text-xs text-slate-500 dark:text-zinc-400">
+                  No hay reposiciones ni pagos de premios registrados en {selectedCurrency} para este ciclo.
+                </p>
+              </div>
+            ) : (
+              <>
+                <div className="hidden md:block overflow-x-auto">
+                  <table className="w-full text-left text-xs border-collapse">
+                    <thead>
+                      <tr className="bg-slate-50/80 dark:bg-zinc-950/60 border-b border-slate-200/80 dark:border-white/10 text-[11px] tracking-wider font-semibold uppercase text-slate-500 dark:text-zinc-400">
+                        <th className="py-3 px-4">Fecha</th>
+                        <th className="py-3 px-4">Agencia / Cajero</th>
+                        <th className="py-3 px-4">Detalle / Concepto</th>
+                        <th className="py-3 px-4">Referencia / Cuenta</th>
+                        <th className="py-3 px-4 text-right">Monto</th>
+                        <th className="py-3 px-4 text-center">Estado</th>
+                        <th className="py-3 px-4">Observación</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100 dark:divide-white/5">
+                      {activeMetrics.pagosPremiosDetalle.map((p, idx) => (
+                        <tr key={idx} className="hover:bg-slate-50/80 dark:hover:bg-white/[0.03] transition-colors">
+                          <td className="py-3 px-4 font-mono tabular-nums text-slate-600 dark:text-zinc-300">{formatDate(p.fecha)}</td>
+                          <td className="py-3 px-4">
+                            <div className="font-medium text-slate-900 dark:text-zinc-50">{p.agencia}</div>
+                            <div className="text-[11px] text-slate-500 dark:text-zinc-400">{p.cajero}</div>
+                          </td>
+                          <td className="py-3 px-4 font-medium text-slate-900 dark:text-zinc-100">{p.tipo_pago}</td>
+                          <td className="py-3 px-4 font-mono text-[11px] max-w-[200px] truncate text-slate-500 dark:text-zinc-400" title={p.referencia}>
+                            {p.referencia}
+                          </td>
+                          <td className="py-3 px-4 text-right font-mono tabular-nums tracking-tight font-semibold text-slate-900 dark:text-zinc-50">
+                            {formatMoney(p.monto, selectedCurrency)}
+                          </td>
+                          <td className="py-3 px-4 text-center">{renderStatusBadge(p.confirmado, p.rechazado)}</td>
+                          <td className="py-3 px-4 text-[11px] text-rose-600 dark:text-rose-400">
+                            {p.motivo_rechazo || '-'}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                    <tfoot>
+                      <tr className="border-t border-slate-200 dark:border-white/10 bg-slate-50/90 dark:bg-zinc-950/80 font-semibold text-xs text-slate-900 dark:text-zinc-50">
+                        <td colSpan={4} className="py-3 px-4">TOTAL REPOSICIÓN / PREMIOS</td>
+                        <td className="py-3 px-4 text-right font-mono tabular-nums tracking-tight">
+                          {formatMoney(activeMetrics.pagoPremios, selectedCurrency)}
+                        </td>
+                        <td colSpan={2} />
+                      </tr>
+                    </tfoot>
+                  </table>
+                </div>
+
+                <div className="md:hidden divide-y divide-slate-100 dark:divide-white/5">
+                  {activeMetrics.pagosPremiosDetalle.map((p, idx) => (
+                    <div key={idx} className="p-4 space-y-2 text-xs">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-semibold text-slate-900 dark:text-zinc-50">{p.tipo_pago}</span>
+                        <span className="font-mono tabular-nums font-bold text-slate-900 dark:text-zinc-50">
+                          {formatMoney(p.monto, selectedCurrency)}
+                        </span>
+                      </div>
+                      <div className="flex items-center justify-between text-[11px] text-slate-500 dark:text-zinc-400">
+                        <span className="font-mono">{formatDate(p.fecha)} &bull; {p.cajero}</span>
+                        {renderStatusBadge(p.confirmado, p.rechazado)}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </>
+            )}
+          </>
+        )}
+
+        {/* TAB 4: GASTOS DEL CICLO */}
+        {ledgerTab === 'gastos' && (
+          <>
+            {!activeMetrics || activeMetrics.gastosDetalle.length === 0 ? (
+              <div className="py-10 px-4 text-center space-y-2">
+                <Receipt className="w-6 h-6 mx-auto text-slate-400 dark:text-zinc-500" strokeWidth={1.5} />
+                <p className="text-xs text-slate-500 dark:text-zinc-400">
+                  Sin gastos operativos registrados en {selectedCurrency} para este ciclo.
+                </p>
+              </div>
+            ) : (
+              <>
+                <div className="hidden md:block overflow-x-auto">
+                  <table className="w-full text-left text-xs border-collapse">
+                    <thead>
+                      <tr className="bg-slate-50/80 dark:bg-zinc-950/60 border-b border-slate-200/80 dark:border-white/10 text-[11px] tracking-wider font-semibold uppercase text-slate-500 dark:text-zinc-400">
+                        <th className="py-3 px-4">Fecha</th>
+                        <th className="py-3 px-4">Agencia / Cajero</th>
+                        <th className="py-3 px-4">Concepto</th>
+                        <th className="py-3 px-4 text-right">Monto</th>
+                        <th className="py-3 px-4 text-center">Estado</th>
+                        <th className="py-3 px-4">Observación</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100 dark:divide-white/5">
+                      {activeMetrics.gastosDetalle.map((g, idx) => (
+                        <tr key={idx} className="hover:bg-slate-50/80 dark:hover:bg-white/[0.03] transition-colors">
+                          <td className="py-3 px-4 font-mono tabular-nums text-slate-600 dark:text-zinc-300">{formatDate(g.fecha)}</td>
+                          <td className="py-3 px-4">
+                            <div className="font-medium text-slate-900 dark:text-zinc-50">{g.agencia}</div>
+                            <div className="text-[11px] text-slate-500 dark:text-zinc-400">{g.cajero}</div>
+                          </td>
+                          <td className="py-3 px-4 font-medium text-slate-900 dark:text-zinc-100">{g.concepto}</td>
+                          <td className="py-3 px-4 text-right font-mono tabular-nums tracking-tight font-semibold text-slate-900 dark:text-zinc-50">
+                            {formatMoney(g.monto, selectedCurrency)}
+                          </td>
+                          <td className="py-3 px-4 text-center">{renderStatusBadge(g.confirmado, g.rechazado)}</td>
+                          <td className="py-3 px-4 text-[11px] text-rose-600 dark:text-rose-400">
+                            {g.motivo_rechazo || '-'}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                    <tfoot>
+                      <tr className="border-t border-slate-200 dark:border-white/10 bg-slate-50/90 dark:bg-zinc-950/80 font-semibold text-xs text-slate-900 dark:text-zinc-50">
+                        <td colSpan={3} className="py-3 px-4">TOTAL GASTOS</td>
+                        <td className="py-3 px-4 text-right font-mono tabular-nums tracking-tight">
+                          {formatMoney(activeMetrics.gastos, selectedCurrency)}
+                        </td>
+                        <td colSpan={2} />
+                      </tr>
+                    </tfoot>
+                  </table>
+                </div>
+
+                <div className="md:hidden divide-y divide-slate-100 dark:divide-white/5">
+                  {activeMetrics.gastosDetalle.map((g, idx) => (
+                    <div key={idx} className="p-4 space-y-2 text-xs">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-semibold text-slate-900 dark:text-zinc-50">{g.concepto}</span>
+                        <span className="font-mono tabular-nums font-bold text-slate-900 dark:text-zinc-50">
                           {formatMoney(g.monto, selectedCurrency)}
-                        </td>
-                        <td className="py-2.5 px-3 text-center">
-                          {renderStatusBadge(g.confirmado, g.rechazado)}
-                        </td>
-                        <td className={`py-2.5 px-3 text-[11px] ${isLight ? 'text-rose-700' : 'text-rose-400/80'}`}>
-                          {g.motivo_rechazo || '-'}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          )}
-
-          {/* TABLA 3: Pagos a Operadora (Bancos / Efectivo) */}
-          <div className={`${isLight ? 'bg-white border-slate-200 shadow-sm' : 'bg-[#0D1B22] border-slate-800 shadow-xl'} border rounded-3xl p-5`}>
-            <div className="flex items-center justify-between mb-4">
-              <h4 className={`text-xs sm:text-sm font-black uppercase tracking-wider flex items-center gap-2 ${isLight ? 'text-slate-900' : 'text-white'}`}>
-                <span>🏦</span>
-                <span>Pagos a Operadora (Bancos / Efectivo) - {selectedCurrency}</span>
-              </h4>
-              {activeMetrics && (
-                <span className={`text-xs font-mono font-bold ${isLight ? 'text-sky-700' : 'text-sky-400'}`}>
-                  Total: {formatMoney(activeMetrics.pagoBanco + activeMetrics.pagoEfectivo, selectedCurrency)}
-                </span>
-              )}
-            </div>
-
-            {(!activeMetrics || activeMetrics.pagosOrdinariosDetalle.length === 0) ? (
-              <div className={`border rounded-2xl p-6 text-center text-xs ${isLight ? 'bg-slate-50 border-slate-200 text-slate-500' : 'bg-[#071217] border-slate-800/80 text-slate-400'}`}>
-                ℹ️ Sin pagos ordinarios a la operadora en {selectedCurrency}.
-              </div>
-            ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs">
-                  <thead>
-                    <tr className={`border-b text-[10px] tracking-wider font-bold uppercase ${isLight ? 'border-slate-200 text-slate-500 bg-slate-50/50' : 'border-slate-800 text-slate-400'}`}>
-                      <th className="py-2.5 px-3">Fecha</th>
-                      <th className="py-2.5 px-3">Agencia</th>
-                      <th className="py-2.5 px-3">Cajero</th>
-                      <th className="py-2.5 px-3">Pagos Registrados</th>
-                      <th className="py-2.5 px-3">Referencia / Banco</th>
-                      <th className="py-2.5 px-3">Moneda</th>
-                      <th className="py-2.5 px-3 text-right">Monto</th>
-                      <th className="py-2.5 px-3 text-center">Conf.</th>
-                      <th className="py-2.5 px-3">Motivo Rechazo</th>
-                    </tr>
-                  </thead>
-                  <tbody className={`divide-y ${isLight ? 'divide-slate-100' : 'divide-slate-800/60'}`}>
-                    {activeMetrics.pagosOrdinariosDetalle.map((p, idx) => (
-                      <tr key={idx} className={`transition-colors ${isLight ? 'hover:bg-slate-50/80' : 'hover:bg-slate-800/30'}`}>
-                        <td className={`py-2.5 px-3 font-mono ${isLight ? 'text-slate-600' : 'text-slate-300'}`}>{formatDate(p.fecha)}</td>
-                        <td className={`py-2.5 px-3 font-semibold ${isLight ? 'text-slate-900' : 'text-white'}`}>{p.agencia}</td>
-                        <td className={`py-2.5 px-3 ${isLight ? 'text-slate-600' : 'text-slate-400'}`}>{p.cajero}</td>
-                        <td className={`py-2.5 px-3 font-semibold ${isLight ? 'text-slate-800' : 'text-slate-200'}`}>{p.tipo_pago}</td>
-                        <td className={`py-2.5 px-3 font-mono text-[11px] max-w-[200px] truncate ${isLight ? 'text-slate-600' : 'text-slate-400'}`} title={p.referencia}>
-                          {p.referencia}
-                        </td>
-                        <td className={`py-2.5 px-3 font-mono ${isLight ? 'text-slate-600' : 'text-slate-400'}`}>{p.moneda}</td>
-                        <td className={`py-2.5 px-3 text-right font-mono font-bold ${isLight ? 'text-sky-700' : 'text-sky-400'}`}>
-                          {formatMoney(p.monto, selectedCurrency)}
-                        </td>
-                        <td className="py-2.5 px-3 text-center">
-                          {renderStatusBadge(p.confirmado, p.rechazado)}
-                        </td>
-                        <td className={`py-2.5 px-3 text-[11px] ${isLight ? 'text-rose-700' : 'text-rose-400/80'}`}>
-                          {p.motivo_rechazo || '-'}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                  <tfoot>
-                    <tr className={`border-t-2 font-mono font-bold text-xs ${isLight ? 'border-slate-300 bg-slate-100/90 text-slate-900' : 'border-slate-700 bg-slate-900/50 text-white'}`}>
-                      <td colSpan={6} className="py-2.5 px-3 font-sans">TOTAL PAGOS ORDINARIOS</td>
-                      <td className={`py-2.5 px-3 text-right ${isLight ? 'text-sky-700' : 'text-sky-400'}`}>
-                        {formatMoney(activeMetrics.pagoBanco + activeMetrics.pagoEfectivo, selectedCurrency)}
-                      </td>
-                      <td colSpan={2}></td>
-                    </tr>
-                  </tfoot>
-                </table>
-              </div>
+                        </span>
+                      </div>
+                      <div className="flex items-center justify-between text-[11px] text-slate-500 dark:text-zinc-400">
+                        <span className="font-mono">{formatDate(g.fecha)} &bull; {g.cajero}</span>
+                        {renderStatusBadge(g.confirmado, g.rechazado)}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </>
             )}
-          </div>
-
-          {/* TABLA 4: Pagos de Premios / Reposición de Pérdidas */}
-          <div className={`${isLight ? 'bg-white border-slate-200 shadow-sm' : 'bg-[#0D1B22] border-slate-800 shadow-xl'} border rounded-3xl p-5`}>
-            <div className="flex items-center justify-between mb-4">
-              <h4 className={`text-xs sm:text-sm font-black uppercase tracking-wider flex items-center gap-2 ${isLight ? 'text-slate-900' : 'text-white'}`}>
-                <span>🏆</span>
-                <span>Pagos de Premios / Reposición de Pérdidas - {selectedCurrency}</span>
-              </h4>
-              {activeMetrics && activeMetrics.pagosPremiosDetalle.length > 0 && (
-                <span className={`text-xs font-mono font-bold ${isLight ? 'text-emerald-700' : 'text-emerald-400'}`}>
-                  Total: {formatMoney(activeMetrics.pagoPremios, selectedCurrency)}
-                </span>
-              )}
-            </div>
-
-            {(!activeMetrics || activeMetrics.pagosPremiosDetalle.length === 0) ? (
-              <div className={`border rounded-2xl p-6 text-center text-xs ${isLight ? 'bg-slate-50 border-slate-200 text-slate-500' : 'bg-[#071217] border-slate-800/80 text-slate-500'}`}>
-                ℹ️ No hay reposiciones ni pagos de premios registrados en {selectedCurrency} para este ciclo.
-              </div>
-            ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs">
-                  <thead>
-                    <tr className={`border-b text-[10px] tracking-wider font-bold uppercase ${isLight ? 'border-slate-200 text-slate-500 bg-slate-50/50' : 'border-slate-800 text-slate-400'}`}>
-                      <th className="py-2.5 px-3">Fecha</th>
-                      <th className="py-2.5 px-3">Agencia</th>
-                      <th className="py-2.5 px-3">Cajero</th>
-                      <th className="py-2.5 px-3">Detalle / Concepto</th>
-                      <th className="py-2.5 px-3">Referencia / Cuenta</th>
-                      <th className="py-2.5 px-3">Moneda</th>
-                      <th className="py-2.5 px-3 text-right">Monto</th>
-                      <th className="py-2.5 px-3 text-center">Conf.</th>
-                      <th className="py-2.5 px-3">Motivo Rechazo</th>
-                    </tr>
-                  </thead>
-                  <tbody className={`divide-y ${isLight ? 'divide-slate-100' : 'divide-slate-800/60'}`}>
-                    {activeMetrics.pagosPremiosDetalle.map((p, idx) => (
-                      <tr key={idx} className={`transition-colors ${isLight ? 'hover:bg-slate-50/80' : 'hover:bg-slate-800/30'}`}>
-                        <td className={`py-2.5 px-3 font-mono ${isLight ? 'text-slate-600' : 'text-slate-300'}`}>{formatDate(p.fecha)}</td>
-                        <td className={`py-2.5 px-3 font-semibold ${isLight ? 'text-slate-900' : 'text-white'}`}>{p.agencia}</td>
-                        <td className={`py-2.5 px-3 ${isLight ? 'text-slate-600' : 'text-slate-400'}`}>{p.cajero}</td>
-                        <td className={`py-2.5 px-3 font-semibold ${isLight ? 'text-slate-800' : 'text-slate-200'}`}>{p.tipo_pago}</td>
-                        <td className={`py-2.5 px-3 font-mono text-[11px] max-w-[200px] truncate ${isLight ? 'text-slate-600' : 'text-slate-400'}`} title={p.referencia}>
-                          {p.referencia}
-                        </td>
-                        <td className={`py-2.5 px-3 font-mono ${isLight ? 'text-slate-600' : 'text-slate-400'}`}>{p.moneda}</td>
-                        <td className={`py-2.5 px-3 text-right font-mono font-bold ${isLight ? 'text-emerald-700' : 'text-emerald-400'}`}>
-                          {formatMoney(p.monto, selectedCurrency)}
-                        </td>
-                        <td className="py-2.5 px-3 text-center">
-                          {renderStatusBadge(p.confirmado, p.rechazado)}
-                        </td>
-                        <td className={`py-2.5 px-3 text-[11px] ${isLight ? 'text-rose-700' : 'text-rose-400/80'}`}>
-                          {p.motivo_rechazo || '-'}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                  <tfoot>
-                    <tr className={`border-t-2 font-mono font-bold text-xs ${isLight ? 'border-slate-300 bg-slate-100/90 text-slate-900' : 'border-slate-700 bg-slate-900/50 text-white'}`}>
-                      <td colSpan={6} className="py-2.5 px-3 font-sans">TOTAL REPOSICIÓN / PREMIOS</td>
-                      <td className={`py-2.5 px-3 text-right ${isLight ? 'text-emerald-700' : 'text-emerald-400'}`}>
-                        {formatMoney(activeMetrics.pagoPremios, selectedCurrency)}
-                      </td>
-                      <td colSpan={2}></td>
-                    </tr>
-                  </tfoot>
-                </table>
-              </div>
-            )}
-          </div>
-        </div>
+          </>
+        )}
       </div>
     </div>
   );

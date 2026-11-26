@@ -3,7 +3,6 @@ import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../context/ThemeContext';
 import { formatCurrency, formatDate, normalizarMoneda } from '../../utils/formatters';
-import { getCurrencyFlag } from '../../utils/currencies';
 import {
   Layers,
   RefreshCw,
@@ -13,15 +12,18 @@ import {
   CheckCircle2,
   AlertTriangle,
   Receipt,
-  X,
   Search,
   ArrowDownRight,
   ArrowUpRight,
   Eye,
   Hash,
   BarChart3,
-  ArrowUpDown
+  ArrowUpDown,
+  Clock,
+  XCircle,
+  Coins,
 } from 'lucide-react';
+import { ModalDrawer } from '../Common/ModalDrawer';
 
 export interface DetailedMovement {
   id: string | number;
@@ -579,7 +581,7 @@ export const AgencyCycleHistoryTab: React.FC = () => {
         fecha: String(p.fecha || p.created_at || '').slice(0, 10),
         created_at: p.created_at || p.fecha,
         tipo_categoria: isCob ? 'COBRADOR' : 'EFECTIVO',
-        categoria_label: isCob ? '🛵 Cobrador Ruta (QR)' : '💵 Efectivo Taquilla',
+        categoria_label: isCob ? 'Cobrador Ruta (QR)' : 'Efectivo Taquilla',
         concepto: p.tipo_pago || (isCob ? 'Entrega a Cobrador' : 'Entregado a Supervisor'),
         referencia: p.qr_token ? `QR: ${p.qr_token}` : (p.referencia || (p.supervisor_nombre ? `Sup: ${p.supervisor_nombre}` : 'Efectivo')),
         cajero: resolveCashierName(p.cajero || p.nombre_cajero, p.cajero_id, p.supervisor_nombre),
@@ -605,7 +607,7 @@ export const AgencyCycleHistoryTab: React.FC = () => {
         fecha: String(b.fecha || b.created_at || '').slice(0, 10),
         created_at: b.created_at || b.fecha,
         tipo_categoria: 'BANCO',
-        categoria_label: '🏛️ Pago Bancario',
+        categoria_label: 'Pago Bancario',
         concepto: b.metodo || b.tipo_pago || 'Transferencia Bancaria',
         referencia: b.referencia ? (b.referencia.toUpperCase().startsWith('REF') ? b.referencia : `REF: ${b.referencia}`) : 'Banco',
         cajero: resolveCashierName(b.cajero || b.datos_pagador, b.cajero_id, b.confirmado_por),
@@ -631,7 +633,7 @@ export const AgencyCycleHistoryTab: React.FC = () => {
         fecha: String(g.fecha || g.created_at || '').slice(0, 10),
         created_at: g.created_at || g.fecha,
         tipo_categoria: 'GASTO',
-        categoria_label: '🏷️ Gasto Operativo',
+        categoria_label: 'Gasto Operativo',
         concepto: g.concepto || 'Gasto General',
         referencia: g.descripcion || 'Gasto registrado',
         cajero: resolveCashierName(g.cajero || g.nombre_cajero, g.cajero_id, g.supervisor_nombre),
@@ -657,7 +659,7 @@ export const AgencyCycleHistoryTab: React.FC = () => {
         fecha: String(p.fecha || p.created_at || '').slice(0, 10),
         created_at: p.created_at || p.fecha,
         tipo_categoria: 'PREMIO',
-        categoria_label: '🏆 Reposición Premios',
+        categoria_label: 'Reposición Premios',
         concepto: p.tipo_pago || p.concepto || 'Pago de Premios',
         referencia: p.referencia || 'Reposición de Caja',
         cajero: resolveCashierName(p.cajero, p.cajero_id, p.confirmado_por),
@@ -683,7 +685,7 @@ export const AgencyCycleHistoryTab: React.FC = () => {
         fecha: String(s.fecha || systemCycle?.hasta || '').slice(0, 10),
         created_at: String(s.fecha || systemCycle?.hasta || '').slice(0, 10) + 'T00:00:00.000Z',
         tipo_categoria: 'VENTA',
-        categoria_label: '📊 Venta Neta Sistema',
+        categoria_label: 'Venta Neta Sistema',
         concepto: `Venta Sistema ${s.sistema || 'BETM3'}`,
         referencia: `Venta: ${formatCurrency(s.venta || 0, mon)} | Prem: ${formatCurrency(s.premios || 0, mon)} | Com: ${formatCurrency(s.comision || 0, mon)}`,
         cajero: '-',
@@ -799,7 +801,7 @@ export const AgencyCycleHistoryTab: React.FC = () => {
           fecha: String(p.fecha || p.created_at || '').slice(0, 10),
           created_at: p.created_at || p.fecha,
           tipo_categoria: isCob ? 'COBRADOR' : 'EFECTIVO',
-          categoria_label: isCob ? '🛵 Cobrador Ruta (QR)' : '💵 Efectivo Taquilla',
+          categoria_label: isCob ? 'Cobrador Ruta (QR)' : 'Efectivo Taquilla',
           concepto: p.tipo_pago || (isCob ? 'Entrega a Cobrador' : 'Entregado a Supervisor'),
           referencia: p.qr_token ? `QR: ${p.qr_token}` : (p.referencia || 'Efectivo'),
           cajero: resolveCashierName(p.cajero || p.nombre_cajero, p.cajero_id, p.supervisor_nombre),
@@ -824,7 +826,7 @@ export const AgencyCycleHistoryTab: React.FC = () => {
           fecha: String(b.fecha || b.created_at || '').slice(0, 10),
           created_at: b.created_at || b.fecha,
           tipo_categoria: 'BANCO',
-          categoria_label: '🏛️ Pago Bancario',
+          categoria_label: 'Pago Bancario',
           concepto: b.metodo_pago || b.concepto || 'Transferencia',
           referencia: b.referencia ? `REF: ${b.referencia}` : 'Banco',
           cajero: resolveCashierName(b.datos_pagador || b.cajero, b.cajero_id, null),
@@ -849,7 +851,7 @@ export const AgencyCycleHistoryTab: React.FC = () => {
           fecha: String(g.fecha || g.created_at || '').slice(0, 10),
           created_at: g.created_at || g.fecha,
           tipo_categoria: 'GASTO',
-          categoria_label: '🏷️ Gasto Operativo',
+          categoria_label: 'Gasto Operativo',
           concepto: g.concepto || 'Gasto General',
           referencia: g.descripcion || 'Gasto',
           cajero: resolveCashierName(g.cajero || g.nombre_cajero, g.cajero_id, g.supervisor_nombre),
@@ -874,7 +876,7 @@ export const AgencyCycleHistoryTab: React.FC = () => {
           fecha: pHasta || String(c.fecha_cierre || '').slice(0, 10),
           created_at: c.fecha_cierre,
           tipo_categoria: 'VENTA',
-          categoria_label: '📊 Venta Neta Oficial',
+          categoria_label: 'Venta Neta Oficial',
           concepto: `Utilidad Semanal (${c.periodo || 'Cierre'})`,
           referencia: `Venta Neta oficial archivada en cierre`,
           cajero: '-',
@@ -900,7 +902,7 @@ export const AgencyCycleHistoryTab: React.FC = () => {
           fecha: pHasta || String(c.fecha_cierre || '').slice(0, 10),
           created_at: c.fecha_cierre,
           tipo_categoria: 'PREMIO',
-          categoria_label: '🏆 Reposición Premios',
+          categoria_label: 'Reposición Premios',
           concepto: 'Abono / Reposición de Premios',
           referencia: 'Reposición aprobada por Administración',
           cajero: '-',
@@ -1203,30 +1205,22 @@ export const AgencyCycleHistoryTab: React.FC = () => {
   };
 
   return (
-    <div className="space-y-5 max-w-7xl mx-auto">
+    <div className="space-y-5 animate-fadeIn">
       {/* Top Controls Card */}
-      <div className={`border rounded-3xl p-4 sm:p-6 shadow-xl space-y-4 ${
-        isLight ? 'bg-white border-slate-200' : 'bg-[#0D1B22] border-slate-800'
-      }`}>
+      <div className="bg-white dark:bg-zinc-900/70 border border-slate-200/80 dark:border-white/10 rounded-2xl p-5 shadow-xs space-y-4 transition-colors">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <div className={`p-2.5 rounded-2xl border ${
-              isLight ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'
-            }`}>
-              <Layers className="w-6 h-6" />
+            <div className="p-2.5 rounded-xl bg-slate-100 dark:bg-zinc-800 border border-slate-200/80 dark:border-white/10 text-slate-500 dark:text-zinc-400">
+              <Layers className="w-5 h-5" strokeWidth={1.5} />
             </div>
             <div>
-              <h2 className={`text-lg sm:text-xl font-black flex items-center gap-2 ${
-                isLight ? 'text-slate-900' : 'text-white'
-              }`}>
+              <h2 className="text-base sm:text-lg font-bold flex items-center gap-2 flex-wrap text-slate-900 dark:text-zinc-50">
                 <span>Historial de Movimientos</span>
-                <span className={`text-xs px-2.5 py-0.5 rounded-full border ${
-                  isLight ? 'bg-emerald-100 text-emerald-800 border-emerald-300' : 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30'
-                }`}>
+                <span className="text-[11px] px-2.5 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 border border-indigo-200/80 dark:border-indigo-500/30 font-semibold">
                   {targetAgencyName}
                 </span>
               </h2>
-              <p className={`text-xs mt-0.5 ${isLight ? 'text-slate-500' : 'text-slate-400'}`}>
+              <p className="text-xs mt-0.5 text-slate-500 dark:text-zinc-400">
                 Detalle completo movimiento por movimiento con ID individual, pagos en efectivo, transferencias y gastos.
               </p>
             </div>
@@ -1235,106 +1229,99 @@ export const AgencyCycleHistoryTab: React.FC = () => {
           <div className="flex items-center gap-2">
             <button
               onClick={handlePrintThermalTicket}
-              className={`px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all border cursor-pointer ${
-                isLight ? 'bg-slate-100 hover:bg-slate-200 text-slate-700 border-slate-300' : 'bg-slate-800 hover:bg-slate-700 text-slate-200 border-slate-700'
-              }`}
+              className="px-3.5 py-2 rounded-xl text-xs font-medium flex items-center gap-1.5 transition-colors border bg-white dark:bg-zinc-900 hover:bg-slate-50 dark:hover:bg-zinc-800 text-slate-700 dark:text-zinc-200 border-slate-200/80 dark:border-white/10 cursor-pointer shadow-xs"
             >
-              <Printer className="w-3.5 h-3.5" />
-              Imprimir Ticket
+              <Printer className="w-3.5 h-3.5 text-slate-400" strokeWidth={1.5} />
+              <span>Imprimir Ticket</span>
             </button>
 
             <button
               onClick={loadData}
               disabled={isLoading}
-              className={`px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all border cursor-pointer disabled:opacity-50 ${
-                isLight ? 'bg-slate-100 hover:bg-slate-200 text-slate-700 border-slate-300' : 'bg-slate-800 hover:bg-slate-700 text-slate-300 border-slate-700'
-              }`}
+              className="px-3.5 py-2 rounded-xl text-xs font-medium flex items-center gap-1.5 transition-colors border bg-white dark:bg-zinc-900 hover:bg-slate-50 dark:hover:bg-zinc-800 text-slate-700 dark:text-zinc-200 border-slate-200/80 dark:border-white/10 cursor-pointer disabled:opacity-50 shadow-xs"
             >
-              <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />
-              Actualizar
+              <RefreshCw className={`w-3.5 h-3.5 text-slate-400 ${isLoading ? 'animate-spin text-indigo-600' : ''}`} strokeWidth={1.75} />
+              <span>Actualizar</span>
             </button>
           </div>
         </div>
 
         {/* Currency, Periodicity & View Mode Switch */}
-        <div className={`flex flex-col lg:flex-row lg:items-center justify-between gap-3 pt-3 border-t ${
-          isLight ? 'border-slate-200' : 'border-slate-800'
-        }`}>
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pt-3 border-t border-slate-200/80 dark:border-white/10">
           <div className="flex flex-wrap items-center gap-3">
             {/* Currency Tabs */}
-            <div className={`flex items-center p-1 rounded-xl border ${
-              isLight ? 'bg-slate-100 border-slate-200' : 'bg-[#071217] border-slate-700'
-            }`}>
+            <div className="flex items-center p-1 rounded-xl border bg-slate-100 dark:bg-zinc-950 border-slate-200/80 dark:border-white/10">
               {activeCurrencies.map((m) => (
                 <button
                   key={m}
                   onClick={() => setSelectedCurrency(m)}
-                  className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                  className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
                     selectedCurrency === m
-                      ? 'bg-emerald-600 text-white shadow font-black'
-                      : isLight ? 'text-slate-600 hover:text-slate-900' : 'text-slate-400 hover:text-white'
+                      ? 'bg-indigo-600 text-white shadow-xs'
+                      : 'text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-zinc-50'
                   }`}
                 >
-                  {getCurrencyFlag(m)} {m}
+                  <Coins className="w-3 h-3" strokeWidth={1.75} />
+                  <span>{m}</span>
                 </button>
               ))}
             </div>
 
             {/* Periodicity Switch */}
-            <div className={`flex items-center p-1 rounded-xl border ${
-              isLight ? 'bg-slate-100 border-slate-200' : 'bg-[#071217] border-slate-700'
-            }`}>
+            <div className="flex items-center p-1 rounded-xl border bg-slate-100 dark:bg-zinc-950 border-slate-200/80 dark:border-white/10">
               <button
                 onClick={() => setPeriodicity('semanal')}
-                className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
                   periodicity === 'semanal'
-                    ? 'bg-emerald-500 text-slate-950 shadow font-black'
-                    : isLight ? 'text-slate-600 hover:text-slate-900' : 'text-slate-400 hover:text-white'
+                    ? 'bg-indigo-600 text-white shadow-xs'
+                    : 'text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-zinc-50'
                 }`}
               >
-                📅 Semanal
+                Semanal
               </button>
               <button
                 onClick={() => setPeriodicity('mensual')}
-                className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
                   periodicity === 'mensual'
-                    ? 'bg-emerald-500 text-slate-950 shadow font-black'
-                    : isLight ? 'text-slate-600 hover:text-slate-900' : 'text-slate-400 hover:text-white'
+                    ? 'bg-indigo-600 text-white shadow-xs'
+                    : 'text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-zinc-50'
                 }`}
               >
-                🗓️ Mensual
+                Mensual
               </button>
             </div>
           </div>
 
-          {/* View Mode Selector: Resumen vs Movimientos por separado (1 por ID) */}
-          <div className={`flex items-center p-1 rounded-xl border ${
-            isLight ? 'bg-slate-100 border-slate-200' : 'bg-[#071217] border-slate-700'
-          }`}>
+          {/* View Mode Selector */}
+          <div className="flex items-center p-1 rounded-xl border bg-slate-100 dark:bg-zinc-950 border-slate-200/80 dark:border-white/10">
             <button
               onClick={() => setViewMode('resumen')}
-              className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
+              className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all flex items-center gap-1.5 cursor-pointer ${
                 viewMode === 'resumen'
-                  ? 'bg-emerald-500 text-slate-950 shadow font-black'
-                  : isLight ? 'text-slate-600 hover:text-slate-900' : 'text-slate-400 hover:text-white'
+                  ? 'bg-indigo-600 text-white shadow-xs'
+                  : 'text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-zinc-50'
               }`}
             >
-              <BarChart3 className="w-3.5 h-3.5" />
-              <span>📊 Resumen por Ciclo</span>
+              <BarChart3 className="w-3.5 h-3.5" strokeWidth={1.75} />
+              <span>Resumen por Ciclo</span>
             </button>
             <button
               onClick={() => setViewMode('movimientos')}
-              className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
+              className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all flex items-center gap-1.5 cursor-pointer ${
                 viewMode === 'movimientos'
-                  ? 'bg-emerald-500 text-slate-950 shadow font-black'
-                  : isLight ? 'text-slate-600 hover:text-slate-900' : 'text-slate-400 hover:text-white'
+                  ? 'bg-indigo-600 text-white shadow-xs'
+                  : 'text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-zinc-50'
               }`}
             >
-              <Hash className="w-3.5 h-3.5" />
-              <span>🧾 Movimientos por Separado (1 por ID)</span>
-              <span className={`px-1.5 py-0.2 rounded-full text-[10px] font-mono ${
-                isLight ? 'bg-slate-200 text-slate-800' : 'bg-slate-900/60 text-slate-200'
-              }`}>
+              <Hash className="w-3.5 h-3.5" strokeWidth={1.75} />
+              <span>Movimientos (1 por ID)</span>
+              <span
+                className={`px-1.5 py-0.5 rounded-md text-[10px] font-mono tabular-nums ${
+                  viewMode === 'movimientos'
+                    ? 'bg-indigo-500 text-white'
+                    : 'bg-slate-200 dark:bg-zinc-800 text-slate-700 dark:text-zinc-300'
+                }`}
+              >
                 {allMovements.length}
               </span>
             </button>
@@ -1342,34 +1329,26 @@ export const AgencyCycleHistoryTab: React.FC = () => {
         </div>
       </div>
 
-      {/* VISTA 1: RESUMEN POR CICLO (CON ACORDEÓN EXPANDIBLE INLINE) */}
+      {/* VISTA 1: RESUMEN POR CICLO */}
       {viewMode === 'resumen' && (
-        <div className={`border rounded-3xl overflow-hidden shadow-xl ${
-          isLight ? 'bg-white border-slate-200' : 'bg-[#0D1B22] border-slate-800'
-        }`}>
-          <div className={`p-4 sm:p-5 border-b flex items-center justify-between ${
-            isLight ? 'bg-slate-50/50 border-slate-200' : 'border-slate-800'
-          }`}>
+        <div className="bg-white dark:bg-zinc-900/70 border border-slate-200/80 dark:border-white/10 rounded-2xl overflow-hidden shadow-xs transition-colors">
+          <div className="p-4 sm:p-5 border-b border-slate-200/80 dark:border-white/10 flex items-center justify-between gap-2">
             <div>
-              <h3 className={`text-xs font-bold uppercase tracking-wider ${
-                isLight ? 'text-slate-900' : 'text-white'
-              }`}>
-                {periodicity === 'semanal' ? '📜 Liquidaciones Semanales' : '🗓️ Consolidado Mensual'}
+              <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-900 dark:text-zinc-50">
+                {periodicity === 'semanal' ? 'Liquidaciones Semanales' : 'Consolidado Mensual'}
               </h3>
-              <p className={`text-[11px] mt-0.5 ${isLight ? 'text-slate-500' : 'text-slate-400'}`}>
-                Haz clic en cualquier período o en la flecha <ChevronRight className="w-3 h-3 inline text-emerald-500" /> para ver todos sus movimientos individuales por ID.
+              <p className="text-[11px] mt-0.5 text-slate-500 dark:text-zinc-400">
+                Haz clic en cualquier período para desplegar sus movimientos individuales por ID.
               </p>
             </div>
-            <span className={`text-xs font-bold font-mono ${isLight ? 'text-slate-500' : 'text-slate-400'}`}>
-              {activeRows.length} registros en {selectedCurrency}
+            <span className="text-xs font-medium font-mono tabular-nums text-slate-500 dark:text-zinc-400">
+              {activeRows.length} registros ({selectedCurrency})
             </span>
           </div>
 
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs border-collapse">
-              <thead className={`border-b font-bold uppercase tracking-wider text-[11px] ${
-                isLight ? 'bg-slate-100 text-slate-700 border-slate-200' : 'bg-[#071217] text-slate-400 border-slate-800'
-              }`}>
+              <thead className="border-b border-slate-200/80 dark:border-white/10 font-semibold uppercase tracking-wider text-[11px] bg-slate-50/80 dark:bg-zinc-950/60 text-slate-500 dark:text-zinc-400">
                 <tr>
                   <th className="py-3 px-4">Período</th>
                   <th className="py-3 px-4 text-right">Arrastre Inicial</th>
@@ -1382,10 +1361,10 @@ export const AgencyCycleHistoryTab: React.FC = () => {
                   <th className="py-3 px-3 text-center">Detalle</th>
                 </tr>
               </thead>
-              <tbody className={`divide-y font-mono ${isLight ? 'divide-slate-200' : 'divide-slate-800/80'}`}>
+              <tbody className="divide-y divide-slate-100 dark:divide-white/5">
                 {activeRows.length === 0 ? (
                   <tr>
-                    <td colSpan={9} className="py-10 text-center text-slate-500 font-sans">
+                    <td colSpan={9} className="py-10 text-center text-slate-500 dark:text-zinc-400">
                       No hay registros de liquidación para {selectedCurrency}.
                     </td>
                   </tr>
@@ -1396,92 +1375,68 @@ export const AgencyCycleHistoryTab: React.FC = () => {
                       <React.Fragment key={row.id}>
                         <tr
                           onClick={() => setExpandedRowId(isExpanded ? null : row.id)}
-                          className={`transition-colors cursor-pointer group ${
-                            isLight ? 'hover:bg-slate-50' : 'hover:bg-slate-800/40'
-                          } ${
-                            isExpanded
-                              ? isLight
-                                ? 'bg-emerald-50/70 border-l-4 border-emerald-500'
-                                : 'bg-slate-800/50 border-l-2 border-emerald-400'
-                              : ''
+                          className={`transition-colors cursor-pointer group hover:bg-slate-50/80 dark:hover:bg-white/[0.03] ${
+                            isExpanded ? 'bg-indigo-50/40 dark:bg-indigo-500/5 border-l-2 border-indigo-600' : ''
                           }`}
                         >
-                          <td className="py-3.5 px-4 font-sans">
-                            <div className={`font-bold flex items-center gap-1.5 ${
-                              isLight ? 'text-slate-900' : 'text-white'
-                            }`}>
-                              {row.periodo_label}
+                          <td className="py-3.5 px-4">
+                            <div className="font-semibold flex items-center gap-1.5 text-slate-900 dark:text-zinc-50">
+                              <span>{row.periodo_label}</span>
                               {row.is_active_cycle && (
-                                <span className={`px-1.5 py-0.5 rounded text-[9px] font-black uppercase border ${
-                                  isLight ? 'bg-emerald-100 text-emerald-800 border-emerald-300' : 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30'
-                                }`}>
+                                <span className="px-1.5 py-0.5 rounded text-[9px] font-semibold uppercase bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-500/30">
                                   Activo
                                 </span>
                               )}
                             </div>
-                            <span className="text-[10px] text-slate-500 block">{row.rango_fechas}</span>
+                            <span className="text-[10px] font-mono text-slate-500 dark:text-zinc-400 block">{row.rango_fechas}</span>
                           </td>
 
-                          <td className={`py-3.5 px-4 text-right ${isLight ? 'text-slate-600' : 'text-slate-400'}`}>
+                          <td className="py-3.5 px-4 text-right font-mono tabular-nums text-slate-600 dark:text-zinc-300">
                             {formatCurrency(row.arrastre_inicial, selectedCurrency)}
                           </td>
 
-                          <td
-                            className={`py-3.5 px-4 text-right font-semibold ${
-                              row.venta_neta > 0
-                                ? (isLight ? 'text-emerald-700' : 'text-emerald-400')
-                                : row.venta_neta < 0
-                                ? (isLight ? 'text-rose-700' : 'text-rose-400')
-                                : (isLight ? 'text-slate-500' : 'text-slate-400')
-                            }`}
-                          >
+                          <td className="py-3.5 px-4 text-right font-mono tabular-nums font-medium text-slate-900 dark:text-zinc-50">
                             {row.venta_neta > 0 ? '+' : ''}
                             {formatCurrency(row.venta_neta, selectedCurrency)}
                           </td>
 
-                          <td className={`py-3.5 px-4 text-right ${isLight ? 'text-rose-700' : 'text-rose-400'}`}>
+                          <td className="py-3.5 px-4 text-right font-mono tabular-nums text-slate-600 dark:text-zinc-300">
                             {row.efectivo_qr > 0 ? `-${formatCurrency(row.efectivo_qr, selectedCurrency)}` : '0.00'}
                           </td>
 
-                          <td className={`py-3.5 px-4 text-right ${isLight ? 'text-sky-700' : 'text-sky-400'}`}>
+                          <td className="py-3.5 px-4 text-right font-mono tabular-nums text-slate-600 dark:text-zinc-300">
                             {row.bancos > 0 ? `-${formatCurrency(row.bancos, selectedCurrency)}` : '0.00'}
                           </td>
 
-                          <td className={`py-3.5 px-4 text-right ${isLight ? 'text-amber-700' : 'text-amber-400'}`}>
+                          <td className="py-3.5 px-4 text-right font-mono tabular-nums text-slate-600 dark:text-zinc-300">
                             {row.reposicion_premios > 0
                               ? `+${formatCurrency(row.reposicion_premios, selectedCurrency)}`
                               : '0.00'}
                           </td>
 
                           <td
-                            className={`py-3.5 px-4 text-right font-black ${
+                            className={`py-3.5 px-4 text-right font-mono tabular-nums font-bold ${
                               row.saldo_final > 0
-                                ? (isLight ? 'text-rose-700' : 'text-rose-400')
+                                ? 'text-rose-600 dark:text-rose-400'
                                 : row.saldo_final < 0
-                                ? (isLight ? 'text-cyan-700' : 'text-cyan-400')
-                                : (isLight ? 'text-emerald-700' : 'text-emerald-400')
+                                ? 'text-emerald-600 dark:text-emerald-400'
+                                : 'text-slate-900 dark:text-zinc-50'
                             }`}
                           >
                             {formatCurrency(row.saldo_final, selectedCurrency)}
                           </td>
 
-                          <td className="py-3.5 px-4 text-center font-sans">
+                          <td className="py-3.5 px-4 text-center">
                             {row.status === 'pagado' ? (
-                              <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border ${
-                                isLight ? 'bg-emerald-100 text-emerald-800 border-emerald-300' : 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30'
-                              }`}>
-                                <CheckCircle2 className="w-3 h-3" /> Solvente
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-500/30">
+                                <CheckCircle2 className="w-3 h-3" strokeWidth={1.75} /> Solvente
                               </span>
                             ) : row.status === 'pendiente' ? (
-                              <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border ${
-                                isLight ? 'bg-rose-100 text-rose-800 border-rose-300' : 'bg-rose-500/20 text-rose-400 border-rose-500/30'
-                              }`}>
-                                <AlertTriangle className="w-3 h-3" /> Por Pagar
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-rose-50 dark:bg-rose-500/15 text-rose-700 dark:text-rose-400 border border-rose-200 dark:border-rose-500/30">
+                                <AlertTriangle className="w-3 h-3" strokeWidth={1.75} /> Por Pagar
                               </span>
                             ) : (
-                              <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border ${
-                                isLight ? 'bg-cyan-100 text-cyan-800 border-cyan-300' : 'bg-cyan-500/20 text-cyan-400 border-cyan-500/30'
-                              }`}>
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-500/30">
                                 A Favor
                               </span>
                             )}
@@ -1494,39 +1449,29 @@ export const AgencyCycleHistoryTab: React.FC = () => {
                                 setExpandedRowId(isExpanded ? null : row.id);
                               }}
                               title={isExpanded ? 'Ocultar movimientos' : 'Ver movimientos por separado (1 por ID)'}
-                              className={`p-1 rounded-lg transition-colors ${
-                                isLight ? 'hover:bg-slate-200 text-slate-500 hover:text-slate-800' : 'hover:bg-slate-700 text-slate-400 hover:text-white'
-                              }`}
+                              className="p-1 rounded-lg hover:bg-slate-200/70 dark:hover:bg-zinc-800 text-slate-400 hover:text-slate-700 dark:hover:text-zinc-200 transition-colors"
                             >
                               {isExpanded ? (
-                                <ChevronDown className="w-4 h-4 text-emerald-500 mx-auto" />
+                                <ChevronDown className="w-4 h-4 text-indigo-600 dark:text-indigo-400 mx-auto" />
                               ) : (
-                                <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-emerald-500 transition-colors mx-auto" />
+                                <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-indigo-600 transition-colors mx-auto" />
                               )}
                             </button>
                           </td>
                         </tr>
 
-                        {/* ACORDEÓN EXPANDIBLE INLINE: MOVIMIENTOS POR SEPARADO 1 A 1 CON ID */}
+                        {/* ACORDEÓN EXPANDIBLE INLINE */}
                         {isExpanded && (
-                          <tr className={`border-b animate-fadeIn ${
-                            isLight ? 'bg-slate-50 border-slate-200' : 'bg-[#08151D] border-slate-800'
-                          }`}>
+                          <tr className="border-b border-slate-200/80 dark:border-white/10 bg-slate-50/70 dark:bg-zinc-950/60 animate-fadeIn">
                             <td colSpan={9} className="p-4 sm:p-5">
-                              <div className="space-y-3 font-sans">
-                                <div className={`flex flex-wrap items-center justify-between gap-3 pb-2 border-b ${
-                                  isLight ? 'border-slate-200' : 'border-slate-800'
-                                }`}>
+                              <div className="space-y-3">
+                                <div className="flex flex-wrap items-center justify-between gap-3 pb-2.5 border-b border-slate-200/80 dark:border-white/10">
                                   <div className="flex items-center gap-2">
-                                    <span className={`p-1.5 rounded-lg font-black text-xs ${
-                                      isLight ? 'bg-emerald-100 text-emerald-800' : 'bg-emerald-500/20 text-emerald-400'
-                                    }`}>
-                                      📋 {row.periodo_label}
+                                    <span className="px-2 py-0.5 rounded-md font-semibold text-xs bg-indigo-50 dark:bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 border border-indigo-200/80 dark:border-indigo-500/30">
+                                      {row.periodo_label}
                                     </span>
-                                    <h4 className={`text-xs font-bold uppercase tracking-wider ${
-                                      isLight ? 'text-slate-800' : 'text-white'
-                                    }`}>
-                                      Extracto y Movimientos del Período ({row.movements.length} operaciones &bull; 1 ID por movimiento)
+                                    <h4 className="text-xs font-semibold text-slate-900 dark:text-zinc-50">
+                                      Extracto ({row.movements.length} operaciones &bull; 1 ID por movimiento)
                                     </h4>
                                   </div>
                                   <div className="flex items-center gap-2">
@@ -1535,229 +1480,162 @@ export const AgencyCycleHistoryTab: React.FC = () => {
                                         e.stopPropagation();
                                         setCycleExtractSortOrder((prev) => (prev === 'desc' ? 'asc' : 'desc'));
                                       }}
-                                      className={`px-2.5 py-1 rounded-xl text-xs font-bold flex items-center gap-1.5 border transition-all cursor-pointer ${
-                                        isLight ? 'bg-white hover:bg-slate-100 text-slate-700 border-slate-300 shadow-xs' : 'bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white border-slate-700'
-                                      }`}
-                                      title="Alternar orden de transacciones"
+                                      className="px-2.5 py-1.5 rounded-xl text-xs font-medium flex items-center gap-1.5 border bg-white dark:bg-zinc-900 hover:bg-slate-50 dark:hover:bg-zinc-800 text-slate-700 dark:text-zinc-200 border-slate-200/80 dark:border-white/10 shadow-xs transition-colors cursor-pointer"
                                     >
-                                      <ArrowUpDown className="w-3.5 h-3.5 text-emerald-500" />
-                                      <span>{cycleExtractSortOrder === 'desc' ? '🔽 Última transacción arriba' : '🔼 Más antigua primero'}</span>
+                                      <ArrowUpDown className="w-3.5 h-3.5 text-slate-400" strokeWidth={1.75} />
+                                      <span>{cycleExtractSortOrder === 'desc' ? 'Última arriba' : 'Antigua primero'}</span>
                                     </button>
                                     <button
                                       onClick={(e) => {
                                         e.stopPropagation();
                                         setSelectedDrilldownRow(row);
                                       }}
-                                      className={`px-3 py-1 rounded-xl text-xs font-bold flex items-center gap-1.5 border transition-all cursor-pointer ${
-                                        isLight ? 'bg-white hover:bg-slate-100 text-emerald-700 border-slate-300 shadow-xs' : 'bg-slate-800 hover:bg-slate-700 text-emerald-400 hover:text-emerald-300 border-slate-700'
-                                      }`}
+                                      className="px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 bg-indigo-600 hover:bg-indigo-500 text-white shadow-xs transition-colors cursor-pointer"
                                     >
-                                      <Eye className="w-3.5 h-3.5" /> Abrir en Modal Completo
+                                      <Eye className="w-3.5 h-3.5" strokeWidth={1.75} />
+                                      <span>Abrir Extracto</span>
                                     </button>
                                   </div>
                                 </div>
 
-                                {/* Mini-Barra Resumen de Extracto del Período */}
-                                <div className={`grid grid-cols-2 sm:grid-cols-4 gap-2 p-2.5 rounded-xl border text-xs ${
-                                  isLight ? 'bg-white border-slate-200 shadow-xs' : 'bg-[#061015] border-slate-800'
-                                }`}>
-                                  <div>
-                                    <span className={`text-[10px] font-bold block uppercase ${
-                                      isLight ? 'text-slate-500' : 'text-slate-400'
-                                    }`}>🏁 Viene con (Saldo Ant.)</span>
-                                    <span className={`font-mono font-bold ${
-                                      isLight ? 'text-slate-800' : 'text-slate-200'
-                                    }`}>
+                                <div className="grid grid-cols-2 sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-slate-200/80 dark:divide-white/10 rounded-xl border border-slate-200/80 dark:border-white/10 bg-white dark:bg-zinc-900 text-xs overflow-hidden">
+                                  <div className="p-3">
+                                    <span className="text-[10px] font-medium block uppercase text-slate-500 dark:text-zinc-400">Viene con (Saldo Ant.)</span>
+                                    <span className="font-mono tabular-nums font-bold text-slate-900 dark:text-zinc-50">
                                       {formatCurrency(row.arrastre_inicial, selectedCurrency)}
                                     </span>
                                   </div>
-                                  <div>
-                                    <span className={`text-[10px] font-bold block uppercase ${
-                                      isLight ? 'text-emerald-700' : 'text-emerald-400'
-                                    }`}>➕ Total Sumas (+ Cargos)</span>
-                                    <span className={`font-mono font-bold ${
-                                      isLight ? 'text-emerald-700' : 'text-emerald-400'
-                                    }`}>
+                                  <div className="p-3">
+                                    <span className="text-[10px] font-medium block uppercase text-slate-500 dark:text-zinc-400">Total Sumas (+ Cargos)</span>
+                                    <span className="font-mono tabular-nums font-bold text-slate-900 dark:text-zinc-50">
                                       +{formatCurrency(row.venta_neta + row.reposicion_premios, selectedCurrency)}
                                     </span>
                                   </div>
-                                  <div>
-                                    <span className={`text-[10px] font-bold block uppercase ${
-                                      isLight ? 'text-rose-700' : 'text-rose-400'
-                                    }`}>➖ Total Restas (- Abonos)</span>
-                                    <span className={`font-mono font-bold ${
-                                      isLight ? 'text-rose-700' : 'text-rose-400'
-                                    }`}>
+                                  <div className="p-3">
+                                    <span className="text-[10px] font-medium block uppercase text-slate-500 dark:text-zinc-400">Total Restas (- Abonos)</span>
+                                    <span className="font-mono tabular-nums font-bold text-slate-900 dark:text-zinc-50">
                                       -{formatCurrency(row.efectivo_qr + row.bancos + row.gastos, selectedCurrency)}
                                     </span>
                                   </div>
-                                  <div>
-                                    <span className={`text-[10px] font-bold block uppercase ${
-                                      isLight ? 'text-cyan-700' : 'text-cyan-400'
-                                    }`}>💳 Saldo Resultante</span>
-                                    <span className={`font-mono font-black ${
-                                      row.saldo_final > 0
-                                        ? (isLight ? 'text-rose-700' : 'text-rose-400')
-                                        : row.saldo_final < 0
-                                        ? (isLight ? 'text-cyan-700' : 'text-cyan-400')
-                                        : (isLight ? 'text-emerald-700' : 'text-emerald-400')
-                                    }`}>
+                                  <div className="p-3">
+                                    <span className="text-[10px] font-medium block uppercase text-slate-500 dark:text-zinc-400">Saldo Resultante</span>
+                                    <span
+                                      className={`font-mono tabular-nums font-bold ${
+                                        row.saldo_final > 0
+                                          ? 'text-rose-600 dark:text-rose-400'
+                                          : row.saldo_final < 0
+                                          ? 'text-emerald-600 dark:text-emerald-400'
+                                          : 'text-slate-900 dark:text-zinc-50'
+                                      }`}
+                                    >
                                       {formatCurrency(row.saldo_final, selectedCurrency)}
                                     </span>
                                   </div>
                                 </div>
 
                                 {row.movements.length === 0 ? (
-                                  <p className="text-xs text-slate-500 italic py-4 text-center">
+                                  <p className="text-xs text-slate-500 dark:text-zinc-400 py-4 text-center">
                                     No hay movimientos individuales registrados para este ciclo en {selectedCurrency}.
                                   </p>
                                 ) : (
-                                  <div className={`overflow-x-auto rounded-2xl border ${
-                                    isLight ? 'border-slate-200 bg-white shadow-xs' : 'border-slate-800 bg-[#071217]'
-                                  }`}>
+                                  <div className="overflow-x-auto rounded-xl border border-slate-200/80 dark:border-white/10 bg-white dark:bg-zinc-900">
                                     <table className="w-full text-left text-xs border-collapse">
-                                      <thead className={`border-b font-bold uppercase text-[10px] tracking-wider ${
-                                        isLight ? 'bg-slate-100 text-slate-700 border-slate-200' : 'bg-slate-900/90 text-slate-400 border-slate-800'
-                                      }`}>
+                                      <thead className="border-b border-slate-200/80 dark:border-white/10 font-semibold uppercase text-[10px] tracking-wider bg-slate-50/80 dark:bg-zinc-950/60 text-slate-500 dark:text-zinc-400">
                                         <tr>
-                                          <th
-                                            className={`py-2.5 px-3 cursor-pointer select-none transition-colors ${
-                                              isLight ? 'hover:text-slate-900' : 'hover:text-white'
-                                            }`}
-                                            onClick={() => setCycleExtractSortOrder((prev) => (prev === 'desc' ? 'asc' : 'desc'))}
-                                            title="Ordenar por ID / Transacción"
-                                          >
-                                            <span className="inline-flex items-center gap-1">
-                                              ID <ArrowUpDown className="w-3 h-3 text-slate-400" />
-                                            </span>
+                                          <th className="py-2.5 px-3 cursor-pointer select-none" onClick={() => setCycleExtractSortOrder((prev) => (prev === 'desc' ? 'asc' : 'desc'))}>
+                                            <span className="inline-flex items-center gap-1">ID <ArrowUpDown className="w-3 h-3" /></span>
                                           </th>
-                                          <th
-                                            className={`py-2.5 px-3 cursor-pointer select-none transition-colors ${
-                                              isLight ? 'hover:text-slate-900' : 'hover:text-white'
-                                            }`}
-                                            onClick={() => setCycleExtractSortOrder((prev) => (prev === 'desc' ? 'asc' : 'desc'))}
-                                            title="Ordenar por Fecha"
-                                          >
-                                            <span className="inline-flex items-center gap-1">
-                                              Fecha <ArrowUpDown className="w-3 h-3 text-slate-400" />
-                                            </span>
+                                          <th className="py-2.5 px-3 cursor-pointer select-none" onClick={() => setCycleExtractSortOrder((prev) => (prev === 'desc' ? 'asc' : 'desc'))}>
+                                            <span className="inline-flex items-center gap-1">Fecha <ArrowUpDown className="w-3 h-3" /></span>
                                           </th>
                                           <th className="py-2.5 px-3">Categoría</th>
                                           <th className="py-2.5 px-3">Concepto</th>
-                                          <th className="py-2.5 px-3">Referencia / Comprobante</th>
-                                          <th className="py-2.5 px-3">Cajero / Resp.</th>
-                                          <th className="py-2.5 px-3 text-right">Viene con (Saldo Ant.)</th>
-                                          <th className="py-2.5 px-3 text-center">Movimiento (+ / -)</th>
+                                          <th className="py-2.5 px-3">Referencia</th>
+                                          <th className="py-2.5 px-3">Responsable</th>
+                                          <th className="py-2.5 px-3 text-right">Saldo Ant.</th>
+                                          <th className="py-2.5 px-3 text-center">Movimiento</th>
                                           <th className="py-2.5 px-3 text-right">Saldo Resultante</th>
                                           <th className="py-2.5 px-3 text-center">Estado</th>
                                         </tr>
                                       </thead>
-                                      <tbody className={`divide-y font-mono ${isLight ? 'divide-slate-200' : 'divide-slate-800/60'}`}>
+                                      <tbody className="divide-y divide-slate-100 dark:divide-white/5">
                                         {[...row.movements]
                                           .sort(cycleExtractSortOrder === 'desc' ? sortMovementsDesc : sortMovementsAsc)
                                           .map((m, idx) => (
-                                          <tr key={`${m.origen_tabla}_${m.id}_${idx}`} className={`transition-colors ${
-                                            isLight ? 'hover:bg-slate-50' : 'hover:bg-slate-800/40'
-                                          }`}>
-                                            <td className="py-2.5 px-3">
-                                              <span className={`px-2 py-0.5 rounded-md border font-bold font-mono text-[11px] inline-flex items-center gap-1 ${
-                                                isLight ? 'bg-slate-100 border-slate-300 text-emerald-700' : 'bg-slate-800 border-slate-700 text-emerald-300'
-                                              }`}>
-                                                <Hash className="w-3 h-3 text-slate-400" />
-                                                {m.id_display.replace('#', '')}
-                                              </span>
-                                            </td>
-                                            <td className={`py-2.5 px-3 font-sans text-[11px] whitespace-nowrap ${
-                                              isLight ? 'text-slate-600' : 'text-slate-300'
-                                            }`}>
-                                              {formatDate(m.fecha)}
-                                            </td>
-                                            <td className="py-2.5 px-3 font-sans">
-                                              <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold ${getCategoryBadgeClass(m.tipo_categoria)}`}>
-                                                {m.categoria_label}
-                                              </span>
-                                            </td>
-                                            <td className={`py-2.5 px-3 font-sans font-semibold ${
-                                              isLight ? 'text-slate-900' : 'text-slate-200'
-                                            }`}>
-                                              {m.concepto}
-                                            </td>
-                                            <td className={`py-2.5 px-3 text-[11px] ${
-                                              isLight ? 'text-slate-500' : 'text-slate-400'
-                                            }`}>
-                                              {m.referencia}
-                                            </td>
-                                            <td className={`py-2.5 px-3 font-sans text-[11px] ${
-                                              isLight ? 'text-slate-700' : 'text-slate-300'
-                                            }`}>
-                                              <span className={`px-2 py-0.5 rounded border ${
-                                                isLight ? 'bg-slate-100 border-slate-300 text-slate-700' : 'bg-slate-800/60 border-slate-700/60'
-                                              }`}>
+                                            <tr key={`${m.origen_tabla}_${m.id}_${idx}`} className="hover:bg-slate-50/80 dark:hover:bg-white/[0.03] transition-colors">
+                                              <td className="py-2.5 px-3">
+                                                <span className="px-2 py-0.5 rounded-md border border-slate-200/80 dark:border-white/10 bg-slate-50 dark:bg-zinc-950 font-semibold font-mono text-[11px] inline-flex items-center gap-1 text-slate-700 dark:text-zinc-200">
+                                                  <Hash className="w-3 h-3 text-slate-400" />
+                                                  {m.id_display.replace('#', '')}
+                                                </span>
+                                              </td>
+                                              <td className="py-2.5 px-3 font-mono tabular-nums text-[11px] whitespace-nowrap text-slate-600 dark:text-zinc-300">
+                                                {formatDate(m.fecha)}
+                                              </td>
+                                              <td className="py-2.5 px-3">
+                                                <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold ${getCategoryBadgeClass(m.tipo_categoria)}`}>
+                                                  {m.categoria_label}
+                                                </span>
+                                              </td>
+                                              <td className="py-2.5 px-3 font-medium text-slate-900 dark:text-zinc-50">
+                                                {m.concepto}
+                                              </td>
+                                              <td className="py-2.5 px-3 font-mono text-[11px] text-slate-500 dark:text-zinc-400">
+                                                {m.referencia}
+                                              </td>
+                                              <td className="py-2.5 px-3 text-[11px] text-slate-700 dark:text-zinc-300">
                                                 {m.cajero}
-                                              </span>
-                                            </td>
-                                            <td className={`py-2.5 px-3 text-right font-bold text-xs whitespace-nowrap ${
-                                              isLight ? 'text-slate-700' : 'text-slate-300'
-                                            }`}>
-                                              {formatCurrency(m.saldo_anterior, selectedCurrency)}
-                                            </td>
-                                            <td className="py-2.5 px-3 text-center whitespace-nowrap">
-                                              {m.rechazado ? (
-                                                <span className={`px-2 py-0.5 rounded text-[11px] font-bold line-through ${
-                                                  isLight ? 'bg-slate-200 text-slate-400' : 'bg-slate-800 text-slate-500'
-                                                }`}>
-                                                  {formatCurrency(m.monto, selectedCurrency)}
+                                              </td>
+                                              <td className="py-2.5 px-3 text-right font-mono tabular-nums font-medium text-xs whitespace-nowrap text-slate-700 dark:text-zinc-300">
+                                                {formatCurrency(m.saldo_anterior, selectedCurrency)}
+                                              </td>
+                                              <td className="py-2.5 px-3 text-center whitespace-nowrap font-mono tabular-nums">
+                                                {m.rechazado ? (
+                                                  <span className="px-2 py-0.5 rounded text-[11px] line-through text-slate-400">
+                                                    {formatCurrency(m.monto, selectedCurrency)}
+                                                  </span>
+                                                ) : m.tipo_impacto === 'SUMA' ? (
+                                                  <span className="inline-flex items-center gap-0.5 text-xs font-semibold text-slate-900 dark:text-zinc-50">
+                                                    <ArrowUpRight className="w-3 h-3 text-slate-400" />
+                                                    +{formatCurrency(m.monto, selectedCurrency)}
+                                                  </span>
+                                                ) : (
+                                                  <span className="inline-flex items-center gap-0.5 text-xs font-semibold text-slate-600 dark:text-zinc-300">
+                                                    <ArrowDownRight className="w-3 h-3 text-slate-400" />
+                                                    -{formatCurrency(m.monto, selectedCurrency)}
+                                                  </span>
+                                                )}
+                                              </td>
+                                              <td className="py-2.5 px-3 text-right whitespace-nowrap font-mono tabular-nums font-semibold">
+                                                <span
+                                                  className={
+                                                    m.saldo_resultante > 0
+                                                      ? 'text-rose-600 dark:text-rose-400'
+                                                      : m.saldo_resultante < 0
+                                                      ? 'text-emerald-600 dark:text-emerald-400'
+                                                      : 'text-slate-900 dark:text-zinc-50'
+                                                  }
+                                                >
+                                                  {formatCurrency(m.saldo_resultante, selectedCurrency)}
                                                 </span>
-                                              ) : m.tipo_impacto === 'SUMA' ? (
-                                                <span className={`inline-flex items-center gap-0.5 px-2 py-0.5 rounded-lg border text-xs font-black ${
-                                                  isLight ? 'bg-emerald-100 text-emerald-800 border-emerald-300' : 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
-                                                }`}>
-                                                  <ArrowUpRight className="w-3 h-3" />
-                                                  +{formatCurrency(m.monto, selectedCurrency)}
-                                                </span>
-                                              ) : (
-                                                <span className={`inline-flex items-center gap-0.5 px-2 py-0.5 rounded-lg border text-xs font-black ${
-                                                  isLight ? 'bg-rose-100 text-rose-800 border-rose-300' : 'bg-rose-500/15 text-rose-400 border-rose-500/30'
-                                                }`}>
-                                                  <ArrowDownRight className="w-3 h-3" />
-                                                  -{formatCurrency(m.monto, selectedCurrency)}
-                                                </span>
-                                              )}
-                                            </td>
-                                            <td className="py-2.5 px-3 text-right whitespace-nowrap">
-                                              <span className={`inline-flex items-center px-2 py-0.5 rounded-lg font-black text-xs border ${
-                                                m.saldo_resultante > 0
-                                                  ? (isLight ? 'bg-rose-100 text-rose-800 border-rose-300' : 'bg-rose-500/10 text-rose-300 border-rose-500/25')
-                                                  : m.saldo_resultante < 0
-                                                  ? (isLight ? 'bg-cyan-100 text-cyan-800 border-cyan-300' : 'bg-cyan-500/10 text-cyan-300 border-cyan-500/25')
-                                                  : (isLight ? 'bg-emerald-100 text-emerald-800 border-emerald-300' : 'bg-emerald-500/10 text-emerald-300 border-emerald-500/25')
-                                              }`}>
-                                                {formatCurrency(m.saldo_resultante, selectedCurrency)}
-                                              </span>
-                                            </td>
-                                            <td className="py-2.5 px-3 text-center font-sans">
-                                              {m.rechazado ? (
-                                                <span className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${
-                                                  isLight ? 'bg-rose-100 text-rose-800' : 'bg-rose-500/15 text-rose-400'
-                                                }`}>
-                                                  Rechazado
-                                                </span>
-                                              ) : m.confirmado ? (
-                                                <span className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${
-                                                  isLight ? 'bg-emerald-100 text-emerald-800' : 'bg-emerald-500/15 text-emerald-400'
-                                                }`}>
-                                                  Confirmado
-                                                </span>
-                                              ) : (
-                                                <span className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${
-                                                  isLight ? 'bg-amber-100 text-amber-800' : 'bg-amber-500/15 text-amber-400'
-                                                }`}>
-                                                  En Tránsito
-                                                </span>
-                                              )}
-                                            </td>
-                                          </tr>
-                                        ))}
+                                              </td>
+                                              <td className="py-2.5 px-3 text-center">
+                                                {m.rechazado ? (
+                                                  <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-rose-50 dark:bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-500/30">
+                                                    Rechazado
+                                                  </span>
+                                                ) : m.confirmado ? (
+                                                  <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 dark:bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-500/30">
+                                                    Confirmado
+                                                  </span>
+                                                ) : (
+                                                  <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 dark:bg-zinc-800 text-slate-600 dark:text-zinc-300 border border-slate-200 dark:border-white/10">
+                                                    En Tránsito
+                                                  </span>
+                                                )}
+                                              </td>
+                                            </tr>
+                                          ))}
                                       </tbody>
                                     </table>
                                   </div>
@@ -1776,200 +1654,67 @@ export const AgencyCycleHistoryTab: React.FC = () => {
         </div>
       )}
 
-      {/* VISTA 2: MOVIMIENTOS POR SEPARADO (1 MOVIMIENTO = 1 ID) */}
+      {/* VISTA 2: MOVIMIENTOS POR SEPARADO */}
       {viewMode === 'movimientos' && (
         <div className="space-y-4 animate-fadeIn">
           {/* Barra de Filtros y Búsqueda */}
-          <div className={`border rounded-3xl p-4 sm:p-5 shadow-xl space-y-3 ${
-            isLight ? 'bg-white border-slate-200' : 'bg-[#0D1B22] border-slate-800'
-          }`}>
+          <div className="bg-white dark:bg-zinc-900/70 border border-slate-200/80 dark:border-white/10 rounded-2xl p-4 sm:p-5 shadow-xs space-y-3">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="relative flex-1 max-w-md">
-                <Search className="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" strokeWidth={1.5} />
                 <input
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Buscar por ID (#104), concepto, referencia, cajero..."
-                  className={`w-full border rounded-xl pl-9 pr-4 py-2 text-xs focus:outline-none focus:border-emerald-500 font-sans ${
-                    isLight ? 'bg-slate-50 border-slate-300 text-slate-900 placeholder-slate-400' : 'bg-[#071217] border-slate-700/80 text-white placeholder-slate-500'
-                  }`}
-                />
-              </div>
-
-              <span className={`text-xs font-mono font-bold self-end sm:self-auto ${
-                isLight ? 'text-slate-500' : 'text-slate-400'
-              }`}>
-                Mostrando {filteredMovements.length} de {allMovements.length} movimientos
-              </span>
-            </div>
-
-            {/* Píldoras de Categoría */}
-            <div className={`flex flex-wrap items-center gap-1.5 pt-2 border-t ${
-              isLight ? 'border-slate-200' : 'border-slate-800'
-            }`}>
-              {[
-                { key: 'all', label: 'Todos', count: categoryCounts.all },
-                { key: 'EFECTIVO', label: '💵 Efectivo Taquilla', count: categoryCounts.EFECTIVO },
-                { key: 'BANCO', label: '🏛️ Bancos', count: categoryCounts.BANCO },
-                { key: 'COBRADOR', label: '🛵 Cobrador Ruta (QR)', count: categoryCounts.COBRADOR },
-                { key: 'GASTO', label: '🏷️ Gastos', count: categoryCounts.GASTO },
-                { key: 'PREMIO', label: '🏆 Reposición Premios', count: categoryCounts.PREMIO },
-                { key: 'VENTA', label: '📊 Ventas Netas', count: categoryCounts.VENTA },
-              ].map((c) => (
-                <button
-                  key={c.key}
-                  onClick={() => setCategoryFilter(c.key)}
-                  className={`px-3 py-1 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
-                    categoryFilter === c.key
-                      ? 'bg-emerald-500 text-slate-950 shadow font-black'
-                      : isLight
-                      ? 'bg-slate-100 text-slate-600 hover:text-slate-900 border border-slate-300 hover:border-slate-400'
-                      : 'bg-[#071217] text-slate-400 hover:text-white border border-slate-800 hover:border-slate-700'
-                  }`}
-                >
-                  <span>{c.label}</span>
-                  <span className={`px-1.5 py-0.2 rounded-full text-[10px] font-mono ${
-                    categoryFilter === c.key ? 'bg-slate-900/40 text-slate-950' : isLight ? 'bg-slate-200 text-slate-700' : 'bg-slate-800 text-slate-300'
-                  }`}>
-                    {c.count}
-                  </span>
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* Resumen Superior de Extracto Bancario */}
-          <div className={`grid grid-cols-2 lg:grid-cols-4 gap-3 p-4 border rounded-3xl shadow-xl ${
-            isLight ? 'bg-white border-slate-200' : 'bg-[#0D1B22] border-slate-800'
-          }`}>
-            <div className={`p-3.5 rounded-2xl border ${
-              isLight ? 'bg-slate-50 border-slate-200' : 'bg-[#071217] border-slate-800'
-            }`}>
-              <span className={`text-[10px] uppercase font-bold tracking-wider block ${
-                isLight ? 'text-slate-500' : 'text-slate-400'
-              }`}>🏁 Viene con (Saldo Inicial)</span>
-              <span className={`text-base sm:text-lg font-black font-mono mt-1 block ${
-                isLight ? 'text-slate-900' : 'text-white'
-              }`}>
-                {formatCurrency(bankExtractSummary.initialBalance, selectedCurrency)}
-              </span>
-              <span className={`text-[10px] ${isLight ? 'text-slate-500' : 'text-slate-500'}`}>Arrastre al corte de inicio</span>
-            </div>
-
-            <div className={`p-3.5 rounded-2xl border ${
-              isLight ? 'bg-emerald-50/70 border-emerald-200' : 'bg-[#071217] border-emerald-500/20'
-            }`}>
-              <span className={`text-[10px] uppercase font-bold tracking-wider block ${
-                isLight ? 'text-emerald-700' : 'text-emerald-400'
-              }`}>➕ Total Sumas (+ Cargos)</span>
-              <span className={`text-base sm:text-lg font-black font-mono mt-1 block ${
-                isLight ? 'text-emerald-700' : 'text-emerald-400'
-              }`}>
-                +{formatCurrency(bankExtractSummary.totalSumas, selectedCurrency)}
-              </span>
-              <span className={`text-[10px] ${isLight ? 'text-emerald-600' : 'text-slate-500'}`}>Ventas netas y reposiciones</span>
-            </div>
-
-            <div className={`p-3.5 rounded-2xl border ${
-              isLight ? 'bg-rose-50/70 border-rose-200' : 'bg-[#071217] border-rose-500/20'
-            }`}>
-              <span className={`text-[10px] uppercase font-bold tracking-wider block ${
-                isLight ? 'text-rose-700' : 'text-rose-400'
-              }`}>➖ Total Restas (- Abonos)</span>
-              <span className={`text-base sm:text-lg font-black font-mono mt-1 block ${
-                isLight ? 'text-rose-700' : 'text-rose-400'
-              }`}>
-                -{formatCurrency(bankExtractSummary.totalRestas, selectedCurrency)}
-              </span>
-              <span className={`text-[10px] ${isLight ? 'text-rose-600' : 'text-slate-500'}`}>Efectivo, cobradores, bancos y gastos</span>
-            </div>
-
-            <div className={`p-3.5 rounded-2xl border ${
-              isLight ? 'bg-slate-50 border-slate-200' : 'bg-[#071217] border-slate-800'
-            }`}>
-              <span className={`text-[10px] uppercase font-bold tracking-wider block ${
-                isLight ? 'text-cyan-700' : 'text-cyan-400'
-              }`}>💳 Saldo Resultante en Cuenta</span>
-              <span className={`text-base sm:text-lg font-black font-mono mt-1 block ${
-                bankExtractSummary.saldoResultante > 0
-                  ? (isLight ? 'text-rose-700' : 'text-rose-400')
-                  : bankExtractSummary.saldoResultante < 0
-                  ? (isLight ? 'text-cyan-700' : 'text-cyan-400')
-                  : (isLight ? 'text-emerald-700' : 'text-emerald-400')
-              }`}>
-                {formatCurrency(bankExtractSummary.saldoResultante, selectedCurrency)}
-              </span>
-              <span className={`text-[10px] ${isLight ? 'text-slate-500' : 'text-slate-500'}`}>Posición actual consolidada</span>
-            </div>
-          </div>
-
-          {/* Barra de Filtros, Búsqueda y Ordenamiento */}
-          <div className={`border rounded-3xl p-4 sm:p-5 shadow-xl space-y-3 ${
-            isLight ? 'bg-white border-slate-200' : 'bg-[#0D1B22] border-slate-800'
-          }`}>
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div className="relative flex-1 max-w-md">
-                <Search className="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-                <input
-                  type="text"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Buscar por ID (#60), concepto, referencia, cajero..."
-                  className={`w-full border rounded-xl pl-9 pr-4 py-2 text-xs focus:outline-none focus:border-emerald-500 font-sans ${
-                    isLight ? 'bg-slate-50 border-slate-300 text-slate-900 placeholder-slate-400' : 'bg-[#071217] border-slate-700/80 text-white placeholder-slate-500'
-                  }`}
+                  className="w-full bg-white dark:bg-zinc-950 border border-slate-200/80 dark:border-white/10 rounded-xl pl-9 pr-4 py-2 text-xs text-slate-900 dark:text-zinc-50 placeholder-slate-400 focus:outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-600/20"
                 />
               </div>
 
               <div className="flex items-center gap-2 self-end sm:self-auto">
                 <button
                   onClick={() => setMovementSortOrder(movementSortOrder === 'desc' ? 'asc' : 'desc')}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 border transition-all cursor-pointer ${
-                    isLight ? 'bg-white hover:bg-slate-100 text-slate-700 border-slate-300 shadow-xs' : 'bg-slate-800 hover:bg-slate-700 text-slate-200 border-slate-700'
-                  }`}
+                  className="px-3 py-1.5 rounded-xl text-xs font-medium flex items-center gap-1.5 border bg-white dark:bg-zinc-900 hover:bg-slate-50 dark:hover:bg-zinc-800 text-slate-700 dark:text-zinc-200 border-slate-200/80 dark:border-white/10 shadow-xs transition-colors cursor-pointer"
                   title="Alternar orden cronológico"
                 >
-                  <ArrowUpDown className="w-3.5 h-3.5 text-emerald-500" />
-                  <span>{movementSortOrder === 'desc' ? '⏱️ Más reciente primero' : '📅 Cronológico (Antiguo a Reciente)'}</span>
+                  <ArrowUpDown className="w-3.5 h-3.5 text-slate-400" strokeWidth={1.75} />
+                  <span>{movementSortOrder === 'desc' ? 'Más reciente primero' : 'Cronológico'}</span>
                 </button>
 
-                <span className={`text-xs font-mono font-bold ${
-                  isLight ? 'text-slate-500' : 'text-slate-400'
-                }`}>
+                <span className="text-xs font-mono tabular-nums font-medium text-slate-500 dark:text-zinc-400">
                   {filteredMovements.length} / {allMovements.length} mov.
                 </span>
               </div>
             </div>
 
             {/* Píldoras de Categoría */}
-            <div className={`flex flex-wrap items-center gap-1.5 pt-2 border-t ${
-              isLight ? 'border-slate-200' : 'border-slate-800'
-            }`}>
+            <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-slate-200/80 dark:border-white/10">
               {[
                 { key: 'all', label: 'Todos', count: categoryCounts.all },
-                { key: 'EFECTIVO', label: '💵 Efectivo Taquilla', count: categoryCounts.EFECTIVO },
-                { key: 'COBRADOR', label: '🛵 Cobrador Ruta (QR)', count: categoryCounts.COBRADOR },
-                { key: 'BANCO', label: '🏛️ Bancos', count: categoryCounts.BANCO },
-                { key: 'GASTO', label: '🏷️ Gastos', count: categoryCounts.GASTO },
-                { key: 'VENTA', label: '📊 Ventas Netas', count: categoryCounts.VENTA },
-                { key: 'PREMIO', label: '🏆 Reposición Premios', count: categoryCounts.PREMIO },
+                { key: 'EFECTIVO', label: 'Efectivo Taquilla', count: categoryCounts.EFECTIVO },
+                { key: 'BANCO', label: 'Bancos', count: categoryCounts.BANCO },
+                { key: 'COBRADOR', label: 'Cobrador Ruta (QR)', count: categoryCounts.COBRADOR },
+                { key: 'GASTO', label: 'Gastos', count: categoryCounts.GASTO },
+                { key: 'PREMIO', label: 'Reposición Premios', count: categoryCounts.PREMIO },
+                { key: 'VENTA', label: 'Ventas Netas', count: categoryCounts.VENTA },
               ].map((c) => (
                 <button
                   key={c.key}
                   onClick={() => setCategoryFilter(c.key)}
-                  className={`px-3 py-1 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
+                  className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer flex items-center gap-1.5 ${
                     categoryFilter === c.key
-                      ? 'bg-emerald-500 text-slate-950 shadow font-black'
-                      : isLight
-                      ? 'bg-slate-100 text-slate-600 hover:text-slate-900 border border-slate-300 hover:border-slate-400'
-                      : 'bg-[#071217] text-slate-400 hover:text-white border border-slate-800 hover:border-slate-700'
+                      ? 'bg-indigo-600 text-white shadow-xs'
+                      : 'bg-slate-100 dark:bg-zinc-800/80 text-slate-600 dark:text-zinc-300 hover:text-slate-900 dark:hover:text-zinc-50 border border-slate-200/80 dark:border-white/10'
                   }`}
                 >
                   <span>{c.label}</span>
-                  <span className={`px-1.5 py-0.2 rounded-full text-[10px] font-mono ${
-                    categoryFilter === c.key ? 'bg-slate-900/40 text-slate-950' : isLight ? 'bg-slate-200 text-slate-700' : 'bg-slate-800 text-slate-300'
-                  }`}>
+                  <span
+                    className={`px-1.5 py-0.5 rounded-md text-[10px] font-mono tabular-nums ${
+                      categoryFilter === c.key
+                        ? 'bg-indigo-500 text-white'
+                        : 'bg-white dark:bg-zinc-900 text-slate-600 dark:text-zinc-300'
+                    }`}
+                  >
                     {c.count}
                   </span>
                 </button>
@@ -1977,142 +1722,154 @@ export const AgencyCycleHistoryTab: React.FC = () => {
             </div>
           </div>
 
-          {/* Tabla de Extracto Bancario (1 Movimiento = 1 ID) */}
-          <div className={`border rounded-3xl overflow-hidden shadow-xl ${
-            isLight ? 'bg-white border-slate-200' : 'bg-[#0D1B22] border-slate-800'
-          }`}>
+          {/* Barra Unificada Resumen de Extracto Bancario */}
+          <div className="bg-white dark:bg-zinc-900/70 border border-slate-200/80 dark:border-white/10 rounded-2xl shadow-xs overflow-hidden">
+            <div className="grid grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-slate-200/80 dark:divide-white/10">
+              <div className="p-4">
+                <span className="text-[10px] uppercase font-semibold tracking-wider block text-slate-500 dark:text-zinc-400">
+                  Viene con (Saldo Inicial)
+                </span>
+                <span className="text-base sm:text-lg font-bold font-mono tabular-nums tracking-tight mt-1 block text-slate-900 dark:text-zinc-50">
+                  {formatCurrency(bankExtractSummary.initialBalance, selectedCurrency)}
+                </span>
+                <span className="text-[10px] text-slate-400 dark:text-zinc-500">Arrastre al corte de inicio</span>
+              </div>
+
+              <div className="p-4">
+                <span className="text-[10px] uppercase font-semibold tracking-wider block text-slate-500 dark:text-zinc-400">
+                  Total Sumas (+ Cargos)
+                </span>
+                <span className="text-base sm:text-lg font-bold font-mono tabular-nums tracking-tight mt-1 block text-slate-900 dark:text-zinc-50">
+                  +{formatCurrency(bankExtractSummary.totalSumas, selectedCurrency)}
+                </span>
+                <span className="text-[10px] text-slate-400 dark:text-zinc-500">Ventas netas y reposiciones</span>
+              </div>
+
+              <div className="p-4">
+                <span className="text-[10px] uppercase font-semibold tracking-wider block text-slate-500 dark:text-zinc-400">
+                  Total Restas (- Abonos)
+                </span>
+                <span className="text-base sm:text-lg font-bold font-mono tabular-nums tracking-tight mt-1 block text-slate-900 dark:text-zinc-50">
+                  -{formatCurrency(bankExtractSummary.totalRestas, selectedCurrency)}
+                </span>
+                <span className="text-[10px] text-slate-400 dark:text-zinc-500">Efectivo, cobradores, bancos y gastos</span>
+              </div>
+
+              <div className="p-4">
+                <span className="text-[10px] uppercase font-semibold tracking-wider block text-slate-500 dark:text-zinc-400">
+                  Saldo Resultante en Cuenta
+                </span>
+                <span
+                  className={`text-base sm:text-lg font-bold font-mono tabular-nums tracking-tight mt-1 block ${
+                    bankExtractSummary.saldoResultante > 0
+                      ? 'text-rose-600 dark:text-rose-400'
+                      : bankExtractSummary.saldoResultante < 0
+                      ? 'text-emerald-600 dark:text-emerald-400'
+                      : 'text-slate-900 dark:text-zinc-50'
+                  }`}
+                >
+                  {formatCurrency(bankExtractSummary.saldoResultante, selectedCurrency)}
+                </span>
+                <span className="text-[10px] text-slate-400 dark:text-zinc-500">Posición actual consolidada</span>
+              </div>
+            </div>
+          </div>
+
+          {/* Tabla de Extracto Bancario */}
+          <div className="bg-white dark:bg-zinc-900/70 border border-slate-200/80 dark:border-white/10 rounded-2xl overflow-hidden shadow-xs">
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs border-collapse">
-                <thead className={`border-b font-bold uppercase tracking-wider text-[10px] ${
-                  isLight ? 'bg-slate-100 text-slate-700 border-slate-200' : 'bg-[#071217] text-slate-400 border-slate-800'
-                }`}>
+                <thead className="border-b border-slate-200/80 dark:border-white/10 font-semibold uppercase tracking-wider text-[11px] bg-slate-50/80 dark:bg-zinc-950/60 text-slate-500 dark:text-zinc-400">
                   <tr>
                     <th className="py-3 px-3">ID</th>
                     <th className="py-3 px-3">Fecha</th>
                     <th className="py-3 px-3">Categoría</th>
                     <th className="py-3 px-4">Concepto</th>
-                    <th className="py-3 px-4">Referencia / Comprobante</th>
-                    <th className="py-3 px-3">Cajero / Responsable</th>
-                    <th className="py-3 px-4 text-right">Viene con (Saldo Ant.)</th>
-                    <th className="py-3 px-4 text-center">Movimiento (+ / -)</th>
+                    <th className="py-3 px-4">Referencia</th>
+                    <th className="py-3 px-3">Responsable</th>
+                    <th className="py-3 px-4 text-right">Saldo Ant.</th>
+                    <th className="py-3 px-4 text-center">Movimiento</th>
                     <th className="py-3 px-4 text-right">Saldo Resultante</th>
                     <th className="py-3 px-3 text-center">Estado</th>
                   </tr>
                 </thead>
-                <tbody className={`divide-y font-mono ${isLight ? 'divide-slate-200' : 'divide-slate-800/80'}`}>
+                <tbody className="divide-y divide-slate-100 dark:divide-white/5">
                   {filteredMovements.length === 0 ? (
                     <tr>
-                      <td colSpan={10} className="py-12 text-center text-slate-500 font-sans">
+                      <td colSpan={10} className="py-12 text-center text-slate-500 dark:text-zinc-400">
                         No se encontraron movimientos con los filtros seleccionados para {selectedCurrency}.
                       </td>
                     </tr>
                   ) : (
                     filteredMovements.map((m, idx) => (
-                      <tr
-                        key={`${m.origen_tabla}_${m.id}_${idx}`}
-                        className={`transition-colors ${isLight ? 'hover:bg-slate-50' : 'hover:bg-slate-800/40'}`}
-                      >
-                        <td className="py-3 px-3 font-mono font-bold">
-                          <span className={`px-2 py-0.5 rounded-lg border inline-flex items-center gap-1 shadow-xs text-xs ${
-                            isLight ? 'bg-slate-100 border-slate-300 text-emerald-700' : 'bg-slate-800/90 border-slate-700 text-emerald-300'
-                          }`}>
+                      <tr key={`${m.origen_tabla}_${m.id}_${idx}`} className="hover:bg-slate-50/80 dark:hover:bg-white/[0.03] transition-colors">
+                        <td className="py-3 px-3 font-mono font-semibold">
+                          <span className="px-2 py-0.5 rounded-md border border-slate-200/80 dark:border-white/10 bg-slate-50 dark:bg-zinc-950 inline-flex items-center gap-1 text-xs text-slate-700 dark:text-zinc-200">
                             <Hash className="w-3 h-3 text-slate-400" />
                             {m.id_display.replace('#', '')}
                           </span>
                         </td>
-
-                        <td className={`py-3 px-3 font-sans text-xs whitespace-nowrap ${
-                          isLight ? 'text-slate-600' : 'text-slate-300'
-                        }`}>
+                        <td className="py-3 px-3 font-mono tabular-nums text-xs whitespace-nowrap text-slate-600 dark:text-zinc-300">
                           {formatDate(m.fecha)}
                         </td>
-
-                        <td className="py-3 px-3 font-sans">
-                          <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold ${getCategoryBadgeClass(m.tipo_categoria)}`}>
+                        <td className="py-3 px-3">
+                          <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-semibold ${getCategoryBadgeClass(m.tipo_categoria)}`}>
                             {m.categoria_label}
                           </span>
                         </td>
-
-                        <td className={`py-3 px-4 font-sans font-semibold text-xs ${
-                          isLight ? 'text-slate-900' : 'text-slate-200'
-                        }`}>
+                        <td className="py-3 px-4 font-medium text-xs text-slate-900 dark:text-zinc-50">
                           {m.concepto}
                         </td>
-
-                        <td className={`py-3 px-4 text-xs ${isLight ? 'text-slate-500' : 'text-slate-400'}`}>
+                        <td className="py-3 px-4 font-mono text-xs text-slate-500 dark:text-zinc-400">
                           {m.referencia}
                         </td>
-
-                        <td className={`py-3 px-3 font-sans text-xs ${isLight ? 'text-slate-700' : 'text-slate-300'}`}>
-                          <span className={`px-2 py-0.5 rounded border inline-block ${
-                            isLight ? 'bg-slate-100 border-slate-300' : 'bg-slate-800/60 border-slate-700/60'
-                          }`}>
-                            {m.cajero}
-                          </span>
+                        <td className="py-3 px-3 text-xs text-slate-700 dark:text-zinc-300">
+                          {m.cajero}
                         </td>
-
-                        {/* Viene con (Saldo Ant.) */}
-                        <td className={`py-3 px-4 text-right font-mono font-bold text-xs whitespace-nowrap ${
-                          isLight ? 'text-slate-700' : 'text-slate-300'
-                        }`}>
+                        <td className="py-3 px-4 text-right font-mono tabular-nums font-medium text-xs whitespace-nowrap text-slate-700 dark:text-zinc-300">
                           {formatCurrency(m.saldo_anterior, selectedCurrency)}
                         </td>
-
-                        {/* Movimiento (+ / -) */}
-                        <td className="py-3 px-4 text-center font-mono whitespace-nowrap">
+                        <td className="py-3 px-4 text-center font-mono tabular-nums whitespace-nowrap">
                           {m.rechazado ? (
-                            <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-bold line-through ${
-                              isLight ? 'bg-slate-200 text-slate-400' : 'bg-slate-800 text-slate-500'
-                            }`}>
+                            <span className="text-[11px] line-through text-slate-400">
                               {formatCurrency(m.monto, selectedCurrency)}
                             </span>
                           ) : m.tipo_impacto === 'SUMA' ? (
-                            <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border text-xs font-black ${
-                              isLight ? 'bg-emerald-100 text-emerald-800 border-emerald-300' : 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
-                            }`}>
-                              <ArrowUpRight className="w-3.5 h-3.5" />
+                            <span className="inline-flex items-center gap-1 text-xs font-semibold text-slate-900 dark:text-zinc-50">
+                              <ArrowUpRight className="w-3.5 h-3.5 text-slate-400" />
                               +{formatCurrency(m.monto, selectedCurrency)}
                             </span>
                           ) : (
-                            <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border text-xs font-black ${
-                              isLight ? 'bg-rose-100 text-rose-800 border-rose-300' : 'bg-rose-500/15 text-rose-400 border-rose-500/30'
-                            }`}>
-                              <ArrowDownRight className="w-3.5 h-3.5" />
+                            <span className="inline-flex items-center gap-1 text-xs font-semibold text-slate-600 dark:text-zinc-300">
+                              <ArrowDownRight className="w-3.5 h-3.5 text-slate-400" />
                               -{formatCurrency(m.monto, selectedCurrency)}
                             </span>
                           )}
                         </td>
-
-                        {/* Saldo Resultante */}
-                        <td className="py-3 px-4 text-right font-mono whitespace-nowrap">
-                          <span className={`inline-flex items-center px-2.5 py-1 rounded-lg font-black text-xs border ${
-                            m.saldo_resultante > 0
-                              ? (isLight ? 'bg-rose-100 text-rose-800 border-rose-300' : 'bg-rose-500/10 text-rose-300 border-rose-500/25')
-                              : m.saldo_resultante < 0
-                              ? (isLight ? 'bg-cyan-100 text-cyan-800 border-cyan-300' : 'bg-cyan-500/10 text-cyan-300 border-cyan-500/25')
-                              : (isLight ? 'bg-emerald-100 text-emerald-800 border-emerald-300' : 'bg-emerald-500/10 text-emerald-300 border-emerald-500/25')
-                          }`}>
+                        <td className="py-3 px-4 text-right font-mono tabular-nums whitespace-nowrap font-semibold">
+                          <span
+                            className={
+                              m.saldo_resultante > 0
+                                ? 'text-rose-600 dark:text-rose-400'
+                                : m.saldo_resultante < 0
+                                ? 'text-emerald-600 dark:text-emerald-400'
+                                : 'text-slate-900 dark:text-zinc-50'
+                            }
+                          >
                             {formatCurrency(m.saldo_resultante, selectedCurrency)}
                           </span>
                         </td>
-
-                        <td className="py-3 px-3 text-center font-sans">
+                        <td className="py-3 px-3 text-center">
                           {m.rechazado ? (
-                            <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border ${
-                              isLight ? 'bg-rose-100 text-rose-800 border-rose-300' : 'bg-rose-500/20 text-rose-400 border-rose-500/30'
-                            }`}>
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-rose-50 dark:bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-500/30">
                               Rechazado
                             </span>
                           ) : m.confirmado ? (
-                            <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border ${
-                              isLight ? 'bg-emerald-100 text-emerald-800 border-emerald-300' : 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30'
-                            }`}>
-                              <CheckCircle2 className="w-3 h-3" /> Confirmado
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 dark:bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-500/30">
+                              <CheckCircle2 className="w-3 h-3" strokeWidth={1.75} /> Confirmado
                             </span>
                           ) : (
-                            <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border ${
-                              isLight ? 'bg-amber-100 text-amber-800 border-amber-300' : 'bg-amber-500/20 text-amber-400 border-amber-500/30'
-                            }`}>
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 dark:bg-zinc-800 text-slate-600 dark:text-zinc-300 border border-slate-200 dark:border-white/10">
                               En Tránsito
                             </span>
                           )}
@@ -2127,122 +1884,105 @@ export const AgencyCycleHistoryTab: React.FC = () => {
         </div>
       )}
 
-      {/* Drilldown Modal: Movimientos Detallados 1 a 1 por ID */}
-      {selectedDrilldownRow && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-xs animate-fadeIn">
-          <div className={`border rounded-3xl max-w-3xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden ${
-            isLight ? 'bg-white border-slate-200' : 'bg-[#0D1B22] border-slate-800'
-          }`}>
-            <div className={`p-4 sm:p-5 border-b flex items-center justify-between ${
-              isLight ? 'bg-slate-50 border-slate-200' : 'border-slate-800 bg-slate-900/60'
-            }`}>
-              <div className="flex items-center gap-2.5">
-                <Receipt className="w-5 h-5 text-emerald-500" />
-                <div>
-                  <h3 className={`text-sm font-bold ${isLight ? 'text-slate-900' : 'text-white'}`}>Extracto de Comprobantes y Movimientos Bancarios</h3>
-                  <p className={`text-[11px] font-mono ${isLight ? 'text-slate-500' : 'text-slate-400'}`}>{selectedDrilldownRow.periodo_label} &bull; {selectedCurrency}</p>
-                </div>
-              </div>
+      {/* Drilldown Slide-over Drawer / Mobile Bottom Sheet */}
+      <ModalDrawer
+        open={Boolean(selectedDrilldownRow)}
+        onClose={() => setSelectedDrilldownRow(null)}
+        title="Extracto de Comprobantes y Movimientos"
+        subtitle={selectedDrilldownRow ? `${selectedDrilldownRow.periodo_label} • ${selectedCurrency}` : ''}
+        icon={<Receipt className="w-4 h-4" strokeWidth={1.75} />}
+        size="xl"
+        footer={
+          selectedDrilldownRow ? (
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-mono text-slate-500 dark:text-zinc-400">
+                Total en período: <strong className="text-slate-900 dark:text-zinc-50">{selectedDrilldownRow.movements.length} movimientos</strong>
+              </span>
               <button
                 onClick={() => setSelectedDrilldownRow(null)}
-                className={`p-1.5 rounded-lg cursor-pointer transition-colors ${
-                  isLight ? 'text-slate-500 hover:text-slate-800 hover:bg-slate-200' : 'text-slate-400 hover:text-white hover:bg-slate-800'
-                }`}
+                className="px-4 py-2 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white cursor-pointer transition-colors"
               >
-                <X className="w-5 h-5" />
+                Cerrar
               </button>
             </div>
-
-            {/* Mini-Barra Resumen en Modal */}
-            <div className={`grid grid-cols-2 sm:grid-cols-4 gap-2 px-5 py-2.5 border-b text-xs ${
-              isLight ? 'bg-slate-50 border-slate-200' : 'bg-[#071217] border-slate-800'
-            }`}>
-              <div>
-                <span className={`text-[10px] font-bold block uppercase ${isLight ? 'text-slate-500' : 'text-slate-400'}`}>🏁 Viene con</span>
-                <span className={`font-mono font-bold ${isLight ? 'text-slate-900' : 'text-slate-200'}`}>
+          ) : null
+        }
+      >
+        {selectedDrilldownRow && (
+          <div className="space-y-4">
+            <div className="grid grid-cols-2 sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-slate-200/80 dark:divide-white/10 rounded-xl border border-slate-200/80 dark:border-white/10 bg-slate-50 dark:bg-zinc-950/60 text-xs overflow-hidden">
+              <div className="p-3">
+                <span className="text-[10px] font-medium block uppercase text-slate-500 dark:text-zinc-400">Viene con</span>
+                <span className="font-mono tabular-nums font-bold text-slate-900 dark:text-zinc-50">
                   {formatCurrency(selectedDrilldownRow.arrastre_inicial, selectedCurrency)}
                 </span>
               </div>
-              <div>
-                <span className={`text-[10px] font-bold block uppercase ${isLight ? 'text-emerald-700' : 'text-emerald-400'}`}>➕ Total Sumas</span>
-                <span className={`font-mono font-bold ${isLight ? 'text-emerald-700' : 'text-emerald-400'}`}>
+              <div className="p-3">
+                <span className="text-[10px] font-medium block uppercase text-slate-500 dark:text-zinc-400">Total Sumas</span>
+                <span className="font-mono tabular-nums font-bold text-slate-900 dark:text-zinc-50">
                   +{formatCurrency(selectedDrilldownRow.venta_neta + selectedDrilldownRow.reposicion_premios, selectedCurrency)}
                 </span>
               </div>
-              <div>
-                <span className={`text-[10px] font-bold block uppercase ${isLight ? 'text-rose-700' : 'text-rose-400'}`}>➖ Total Restas</span>
-                <span className={`font-mono font-bold ${isLight ? 'text-rose-700' : 'text-rose-400'}`}>
+              <div className="p-3">
+                <span className="text-[10px] font-medium block uppercase text-slate-500 dark:text-zinc-400">Total Restas</span>
+                <span className="font-mono tabular-nums font-bold text-slate-900 dark:text-zinc-50">
                   -{formatCurrency(selectedDrilldownRow.efectivo_qr + selectedDrilldownRow.bancos + selectedDrilldownRow.gastos, selectedCurrency)}
                 </span>
               </div>
-              <div>
-                <span className={`text-[10px] font-bold block uppercase ${isLight ? 'text-cyan-700' : 'text-cyan-400'}`}>💳 Saldo Resultante</span>
-                <span className={`font-mono font-black ${
-                  selectedDrilldownRow.saldo_final > 0
-                    ? (isLight ? 'text-rose-700' : 'text-rose-400')
-                    : selectedDrilldownRow.saldo_final < 0
-                    ? (isLight ? 'text-cyan-700' : 'text-cyan-400')
-                    : (isLight ? 'text-emerald-700' : 'text-emerald-400')
-                }`}>
+              <div className="p-3">
+                <span className="text-[10px] font-medium block uppercase text-slate-500 dark:text-zinc-400">Saldo Resultante</span>
+                <span
+                  className={`font-mono tabular-nums font-bold ${
+                    selectedDrilldownRow.saldo_final > 0
+                      ? 'text-rose-600 dark:text-rose-400'
+                      : selectedDrilldownRow.saldo_final < 0
+                      ? 'text-emerald-600 dark:text-emerald-400'
+                      : 'text-slate-900 dark:text-zinc-50'
+                  }`}
+                >
                   {formatCurrency(selectedDrilldownRow.saldo_final, selectedCurrency)}
                 </span>
               </div>
             </div>
 
-            {/* Filtros dentro del modal */}
-            <div className={`px-5 pt-3 pb-2 border-b flex items-center justify-between gap-2 overflow-x-auto ${
-              isLight ? 'bg-slate-50/70 border-slate-200' : 'border-slate-800/80 bg-[#071217]'
-            }`}>
-              <div className="flex items-center gap-1.5">
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-200/80 dark:border-white/10">
+              <div className="flex items-center gap-1.5 flex-wrap">
                 {[
                   { key: 'all', label: 'Todos' },
-                  { key: 'EFECTIVO', label: '💵 Efectivo' },
-                  { key: 'COBRADOR', label: '🛵 Cobrador' },
-                  { key: 'BANCO', label: '🏛️ Bancos' },
-                  { key: 'GASTO', label: '🏷️ Gastos' },
-                  { key: 'VENTA', label: '📊 Ventas' },
-                  { key: 'PREMIO', label: '🏆 Premios' },
+                  { key: 'EFECTIVO', label: 'Efectivo' },
+                  { key: 'COBRADOR', label: 'Cobrador' },
+                  { key: 'BANCO', label: 'Bancos' },
+                  { key: 'GASTO', label: 'Gastos' },
+                  { key: 'VENTA', label: 'Ventas' },
+                  { key: 'PREMIO', label: 'Premios' },
                 ].map((f) => (
                   <button
                     key={f.key}
                     onClick={() => setModalCategoryFilter(f.key)}
-                    className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all cursor-pointer whitespace-nowrap ${
+                    className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-colors cursor-pointer ${
                       modalCategoryFilter === f.key
-                        ? 'bg-emerald-500 text-slate-950 font-black'
-                        : isLight
-                        ? 'text-slate-600 hover:text-slate-900 hover:bg-slate-200'
-                        : 'text-slate-400 hover:text-white hover:bg-slate-800'
+                        ? 'bg-indigo-600 text-white'
+                        : 'bg-slate-100 dark:bg-zinc-800 text-slate-600 dark:text-zinc-300 hover:text-slate-900 dark:hover:text-zinc-50'
                     }`}
                   >
                     {f.label}
                   </button>
                 ))}
               </div>
-              <div className="flex items-center gap-2">
-                <button
-                  onClick={() => setCycleExtractSortOrder((prev) => (prev === 'desc' ? 'asc' : 'desc'))}
-                  className={`px-2.5 py-1 rounded-lg text-[11px] font-bold flex items-center gap-1.5 cursor-pointer transition-all border ${
-                    isLight ? 'bg-white hover:bg-slate-100 text-slate-700 border-slate-300 shadow-xs' : 'bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white border-slate-700'
-                  }`}
-                  title="Alternar orden de movimientos"
-                >
-                  <ArrowUpDown className="w-3 h-3 text-emerald-500" />
-                  <span>{cycleExtractSortOrder === 'desc' ? '🔽 Última arriba' : '🔼 Antigua primero'}</span>
-                </button>
-                <span className={`text-[11px] font-mono whitespace-nowrap font-bold ${
-                  isLight ? 'text-slate-500' : 'text-slate-400'
-                }`}>
-                  {selectedDrilldownRow.movements.filter((m) => modalCategoryFilter === 'all' || m.tipo_categoria === modalCategoryFilter).length} mov.
-                </span>
-              </div>
+              <button
+                onClick={() => setCycleExtractSortOrder((prev) => (prev === 'desc' ? 'asc' : 'desc'))}
+                className="px-2.5 py-1 rounded-lg text-[11px] font-medium flex items-center gap-1.5 cursor-pointer border bg-white dark:bg-zinc-900 border-slate-200/80 dark:border-white/10 text-slate-700 dark:text-zinc-200"
+              >
+                <ArrowUpDown className="w-3 h-3 text-slate-400" />
+                <span>{cycleExtractSortOrder === 'desc' ? 'Última arriba' : 'Antigua primero'}</span>
+              </button>
             </div>
 
-            {/* Lista detallada de movimientos: 1 movimiento = 1 ID */}
-            <div className="p-4 sm:p-5 overflow-y-auto space-y-2 text-xs flex-1">
+            <div className="space-y-2 text-xs">
               {selectedDrilldownRow.movements
                 .filter((m) => modalCategoryFilter === 'all' || m.tipo_categoria === modalCategoryFilter)
                 .length === 0 ? (
-                <div className="py-12 text-center text-slate-500 font-sans">
+                <div className="py-12 text-center text-slate-500 dark:text-zinc-400">
                   No hay movimientos registrados para esta categoría en este período.
                 </div>
               ) : (
@@ -2252,118 +1992,95 @@ export const AgencyCycleHistoryTab: React.FC = () => {
                   .map((m, i) => (
                     <div
                       key={i}
-                      className={`p-3 rounded-2xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-colors ${
-                        isLight ? 'bg-slate-50 border-slate-200 hover:border-slate-300' : 'bg-slate-900 border-slate-800 hover:border-slate-700'
-                      }`}
+                      className="p-3.5 rounded-xl border border-slate-200/80 dark:border-white/10 bg-white dark:bg-zinc-950/60 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                     >
                       <div className="flex items-start gap-3">
-                        <span className={`px-2 py-0.5 rounded-md border font-mono font-bold text-xs inline-flex items-center gap-0.5 mt-0.5 ${
-                          isLight ? 'bg-slate-100 border-slate-300 text-emerald-700' : 'bg-slate-800 border-slate-700 text-emerald-300'
-                        }`}>
+                        <span className="px-2 py-0.5 rounded-md border border-slate-200/80 dark:border-white/10 bg-slate-50 dark:bg-zinc-900 font-mono font-semibold text-[11px] inline-flex items-center gap-0.5 text-slate-700 dark:text-zinc-200 mt-0.5">
                           <Hash className="w-3 h-3 text-slate-400" />
                           {m.id_display.replace('#', '')}
                         </span>
                         <div>
                           <div className="flex items-center gap-2 flex-wrap">
-                            <span className={`font-bold text-xs ${isLight ? 'text-slate-900' : 'text-white'}`}>{m.concepto}</span>
-                            <span className={`px-2 py-0.2 rounded-full text-[9px] font-bold ${getCategoryBadgeClass(m.tipo_categoria)}`}>
+                            <span className="font-semibold text-xs text-slate-900 dark:text-zinc-50">{m.concepto}</span>
+                            <span className={`px-2 py-0.5 rounded-full text-[9px] font-semibold ${getCategoryBadgeClass(m.tipo_categoria)}`}>
                               {m.categoria_label}
                             </span>
                           </div>
-                          <div className={`text-[11px] mt-1 flex flex-wrap items-center gap-2 ${
-                            isLight ? 'text-slate-500' : 'text-slate-400'
-                          }`}>
-                            <span>📅 {formatDate(m.fecha)}</span>
+                          <div className="text-[11px] mt-1 flex flex-wrap items-center gap-2 text-slate-500 dark:text-zinc-400">
+                            <span className="font-mono tabular-nums">{formatDate(m.fecha)}</span>
                             {m.referencia && (
                               <>
                                 <span>&bull;</span>
-                                <span className={`font-mono ${isLight ? 'text-slate-700' : 'text-slate-300'}`}>{m.referencia}</span>
+                                <span className="font-mono text-slate-700 dark:text-zinc-300">{m.referencia}</span>
                               </>
                             )}
                             {m.cajero && m.cajero !== '-' && (
                               <>
                                 <span>&bull;</span>
-                                <span className={isLight ? 'text-slate-700' : 'text-slate-300'}>Resp: {m.cajero}</span>
+                                <span>Resp: {m.cajero}</span>
                               </>
                             )}
                           </div>
                         </div>
                       </div>
 
-                      <div className={`flex flex-wrap items-center gap-3 justify-between sm:justify-end border-t sm:border-t-0 pt-2 sm:pt-0 ${
-                        isLight ? 'border-slate-200' : 'border-slate-800'
-                      }`}>
-                        {/* Viene con */}
+                      <div className="flex flex-wrap items-center gap-4 justify-between sm:justify-end border-t sm:border-t-0 border-slate-100 dark:border-white/5 pt-2 sm:pt-0">
                         <div className="text-right">
-                          <span className="text-[9px] text-slate-500 uppercase font-bold block">Viene con</span>
-                          <span className={`font-mono font-bold text-xs ${isLight ? 'text-slate-800' : 'text-slate-300'}`}>
+                          <span className="text-[10px] text-slate-400 uppercase font-medium block">Viene con</span>
+                          <span className="font-mono tabular-nums font-medium text-xs text-slate-700 dark:text-zinc-300">
                             {formatCurrency(m.saldo_anterior, selectedCurrency)}
                           </span>
                         </div>
 
-                        {/* Movimiento */}
                         <div className="text-right">
-                          <span className="text-[9px] text-slate-500 uppercase font-bold block">Movimiento</span>
+                          <span className="text-[10px] text-slate-400 uppercase font-medium block">Movimiento</span>
                           {m.rechazado ? (
-                            <span className={`font-mono text-xs line-through ${isLight ? 'text-slate-400' : 'text-slate-500'}`}>
+                            <span className="font-mono text-xs line-through text-slate-400">
                               {formatCurrency(m.monto, selectedCurrency)}
                             </span>
                           ) : m.tipo_impacto === 'SUMA' ? (
-                            <span className={`font-mono font-black text-xs inline-flex items-center gap-0.5 ${
-                              isLight ? 'text-emerald-700' : 'text-emerald-400'
-                            }`}>
-                              <ArrowUpRight className="w-3 h-3" />+{formatCurrency(m.monto, selectedCurrency)}
+                            <span className="font-mono tabular-nums font-semibold text-xs text-slate-900 dark:text-zinc-50">
+                              +{formatCurrency(m.monto, selectedCurrency)}
                             </span>
                           ) : (
-                            <span className={`font-mono font-black text-xs inline-flex items-center gap-0.5 ${
-                              isLight ? 'text-rose-700' : 'text-rose-400'
-                            }`}>
-                              <ArrowDownRight className="w-3 h-3" />-{formatCurrency(m.monto, selectedCurrency)}
+                            <span className="font-mono tabular-nums font-semibold text-xs text-slate-600 dark:text-zinc-300">
+                              -{formatCurrency(m.monto, selectedCurrency)}
                             </span>
                           )}
                         </div>
 
-                        {/* Saldo Resultante */}
                         <div className="text-right">
-                          <span className="text-[9px] text-slate-500 uppercase font-bold block">Saldo</span>
-                          <span className={`font-mono font-black text-xs px-2 py-0.5 rounded border inline-block ${
-                            m.saldo_resultante > 0
-                              ? (isLight ? 'bg-rose-100 text-rose-800 border-rose-300' : 'bg-rose-500/10 text-rose-300 border-rose-500/25')
-                              : m.saldo_resultante < 0
-                              ? (isLight ? 'bg-cyan-100 text-cyan-800 border-cyan-300' : 'bg-cyan-500/10 text-cyan-300 border-cyan-500/25')
-                              : (isLight ? 'bg-emerald-100 text-emerald-800 border-emerald-300' : 'bg-emerald-500/10 text-emerald-300 border-emerald-500/25')
-                          }`}>
+                          <span className="text-[10px] text-slate-400 uppercase font-medium block">Saldo</span>
+                          <span
+                            className={`font-mono tabular-nums font-bold text-xs ${
+                              m.saldo_resultante > 0
+                                ? 'text-rose-600 dark:text-rose-400'
+                                : m.saldo_resultante < 0
+                                ? 'text-emerald-600 dark:text-emerald-400'
+                                : 'text-slate-900 dark:text-zinc-50'
+                            }`}
+                          >
                             {formatCurrency(m.saldo_resultante, selectedCurrency)}
                           </span>
                         </div>
 
-                        <span className={`text-[10px] font-bold self-center ${isLight ? 'text-slate-600' : 'text-slate-400'}`}>
-                          {m.confirmado ? '✅' : m.rechazado ? '❌' : '⏳'}
+                        <span className="self-center">
+                          {m.confirmado ? (
+                            <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400" strokeWidth={1.75} />
+                          ) : m.rechazado ? (
+                            <XCircle className="w-4 h-4 text-rose-600 dark:text-rose-400" strokeWidth={1.75} />
+                          ) : (
+                            <Clock className="w-4 h-4 text-slate-400" strokeWidth={1.75} />
+                          )}
                         </span>
                       </div>
                     </div>
                   ))
               )}
             </div>
-
-            <div className={`p-4 border-t flex items-center justify-between ${
-              isLight ? 'bg-slate-50 border-slate-200' : 'border-slate-800 bg-slate-900/60'
-            }`}>
-              <span className={`text-xs font-mono ${isLight ? 'text-slate-600' : 'text-slate-400'}`}>
-                Total en período: <strong className={isLight ? 'text-slate-900' : 'text-white'}>{selectedDrilldownRow.movements.length} movimientos</strong>
-              </span>
-              <button
-                onClick={() => setSelectedDrilldownRow(null)}
-                className={`px-5 py-2 rounded-xl text-xs font-bold cursor-pointer transition-colors ${
-                  isLight ? 'bg-slate-200 hover:bg-slate-300 text-slate-700' : 'bg-slate-800 hover:bg-slate-700 text-slate-300'
-                }`}
-              >
-                Cerrar
-              </button>
-            </div>
           </div>
-        </div>
-      )}
+        )}
+      </ModalDrawer>
     </div>
   );
 };

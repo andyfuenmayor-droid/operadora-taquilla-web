@@ -14,24 +14,24 @@ export const ThemeToggle: React.FC<ThemeToggleProps> = ({ className = '', showLa
     <button
       type="button"
       onClick={toggleTheme}
-      className={`px-2.5 py-1.5 rounded-xl border text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer shadow-sm ${
+      className={`px-2.5 py-1.5 rounded-xl border text-xs font-medium transition-colors flex items-center gap-1.5 cursor-pointer shadow-xs ${
         isLight
-          ? 'bg-amber-500/10 border-amber-500/30 text-amber-600 hover:bg-amber-500/20'
-          : 'bg-slate-800/80 border-slate-700 text-slate-300 hover:text-white hover:bg-slate-700'
+          ? 'bg-white border-slate-200/80 text-slate-600 hover:text-slate-900 hover:bg-slate-50'
+          : 'bg-zinc-900 border-white/10 text-zinc-400 hover:text-zinc-50 hover:bg-zinc-800'
       } ${className}`}
-      title={isLight ? 'Cambiar a Modo Oscuro (Original)' : 'Cambiar a Vista Clara'}
-      aria-label={isLight ? 'Cambiar a Modo Oscuro' : 'Cambiar a Vista Clara'}
+      title={isLight ? 'Cambiar a Modo Oscuro Ejecutivo' : 'Cambiar a Modo Claro Bancario'}
+      aria-label={isLight ? 'Cambiar a Modo Oscuro' : 'Cambiar a Modo Claro'}
     >
       {isLight ? (
         <>
-          <Moon className="w-3.5 h-3.5 text-indigo-500" />
-          {showLabel && <span>Modo Oscuro</span>}
+          <Moon className="w-3.5 h-3.5 text-slate-500" strokeWidth={1.75} />
+          {showLabel && <span>Oscuro</span>}
           {!showLabel && <span className="hidden sm:inline text-[11px]">Oscuro</span>}
         </>
       ) : (
         <>
-          <Sun className="w-3.5 h-3.5 text-amber-400" />
-          {showLabel && <span>Vista Clara</span>}
+          <Sun className="w-3.5 h-3.5 text-zinc-400" strokeWidth={1.75} />
+          {showLabel && <span>Claro</span>}
           {!showLabel && <span className="hidden sm:inline text-[11px]">Claro</span>}
         </>
       )}

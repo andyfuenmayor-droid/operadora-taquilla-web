@@ -37,8 +37,8 @@ export const isNightTime = (): boolean => {
  *    - Horario diurno (7:00 AM a 6:59 PM): Modo claro por defecto ('light').
  */
 export const resolveAutoTheme = (): AppTheme => {
-  // El fondo e interfaz visual invariante por defecto de la terminal es 'dark'
-  return 'dark';
+  // Modo Claro Bancario por defecto; el toggle manual permite alternar a Modo Oscuro Ejecutivo
+  return 'light';
 };
 
 /**
@@ -78,6 +78,10 @@ export const applyThemeToDOM = (currentTheme: AppTheme) => {
   } else {
     root.classList.remove('light');
     root.classList.add('dark');
+  }
+  const metaTheme = document.querySelector('meta[name="theme-color"]');
+  if (metaTheme) {
+    metaTheme.setAttribute('content', currentTheme === 'light' ? '#F5F7FA' : '#09090b');
   }
 };
 
