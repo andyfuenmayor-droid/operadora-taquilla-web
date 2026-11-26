@@ -2,12 +2,12 @@
   <defs>
     <!-- Gradient for Crisp Emerald M -->
     <linearGradient id="neonMGradientLight" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#0284c7" />
-      <stop offset="45%" stop-color="#059669" />
-      <stop offset="100%" stop-color="#10b981" />
+      <stop offset="0%" stop-color="#6366f1" />
+      <stop offset="50%" stop-color="#4f46e5" />
+      <stop offset="100%" stop-color="#2563eb" />
     </linearGradient>
     <filter id="crispShadow" x="-10%" y="-10%" width="130%" height="130%">
-      <feDropShadow dx="0" dy="1.5" stdDeviation="2.5" flood-color="#059669" flood-opacity="0.25" />
+      <feDropShadow dx="0" dy="1.5" stdDeviation="2.5" flood-color="#4f46e5" flood-opacity="0.25" />
     </filter>
   </defs>
 
@@ -23,5 +23,5 @@
 
   <!-- Typography: Multibanca Express (High contrast for light mode) -->
   <text x="76" y="27" font-family="'Plus Jakarta Sans', 'Outfit', sans-serif" font-size="21" font-weight="800" fill="#0f172a" letter-spacing="-0.02em">Multibanca</text>
-  <text x="76" y="47" font-family="'Plus Jakarta Sans', 'Outfit', sans-serif" font-size="19" font-weight="800" fill="#059669" letter-spacing="-0.01em">Express</text>
+  <text x="76" y="47" font-family="'Plus Jakarta Sans', 'Outfit', sans-serif" font-size="19" font-weight="800" fill="#4f46e5" letter-spacing="-0.01em">Express</text>
 </svg>
