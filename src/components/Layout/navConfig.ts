@@ -53,7 +53,7 @@ export function getNavItemsForRole(roleInput?: string): NavItemConfig[] {
       { id: 'reporte', label: 'Reporte', shortLabel: 'Reporte', icon: BarChart3 },
       { id: 'historial', label: 'Historial', shortLabel: 'Historial', icon: History },
       { id: 'gastos', label: 'Gastos', shortLabel: 'Gastos', icon: Receipt },
-      { id: 'pagos', label: 'Pago Efectivo', shortLabel: 'Pagos', icon: CreditCard },
+      { id: 'pagos', label: 'Pago Efectivo', shortLabel: 'Efectivo', icon: CreditCard },
       { id: 'banco', label: 'Gestión Bancaria', shortLabel: 'Banco', icon: ShieldCheck },
     ];
   }
@@ -64,8 +64,8 @@ export function getNavItemsForRole(roleInput?: string): NavItemConfig[] {
     { id: 'reporte', label: 'Reporte', shortLabel: 'Reporte', icon: BarChart3 },
     { id: 'historial', label: 'Historial', shortLabel: 'Historial', icon: History },
     { id: 'gastos', label: 'Gastos', shortLabel: 'Gastos', icon: Receipt },
-    { id: 'pagos', label: 'Pagos', shortLabel: 'Pagos', icon: CreditCard },
-    { id: 'banco', label: 'Banco / POS', shortLabel: 'Banco', icon: ShieldCheck },
+    { id: 'pagos', label: 'Pago Efectivo', shortLabel: 'Efectivo', icon: CreditCard },
+    { id: 'banco', label: 'Gestión Bancaria / POS', shortLabel: 'Banco', icon: ShieldCheck },
   ];
 }
 
@@ -78,8 +78,8 @@ export function getViewTitle(tab: string, roleInput?: string): string {
     reporte: 'Reporte',
     historial: 'Historial',
     gastos: 'Gastos',
-    pagos: 'Pagos',
-    banco: 'Banco / POS',
+    pagos: 'Pago Efectivo',
+    banco: 'Gestión Bancaria',
     pizarra: 'Pizarra',
     escaner: 'Portal Cobrador',
   };

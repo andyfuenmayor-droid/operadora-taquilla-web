@@ -123,6 +123,21 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return false;
   }, []);
 
+  // Promueve a rol 'agencia' si el usuario autenticado es la credencial maestra de la agencia
+  // (corrige agencias previamente importadas masivamente con rol 'cajero')
+  const normalizeMasterAgencyRole = useCallback(
+    (u: UserSession, ag: Agency | null): UserSession => {
+      if (!u || !ag || u.rol !== 'cajero') return u;
+      const masterUser = String(ag.usuario_taquilla || '').trim().toLowerCase();
+      const currentUser = String(u.usuario || '').trim().toLowerCase();
+      if (masterUser && currentUser && masterUser === currentUser) {
+        return { ...u, rol: 'agencia' };
+      }
+      return u;
+    },
+    []
+  );
+
   // Restore session from localStorage on mount (fully awaited before releasing loading)
   useEffect(() => {
     let isMounted = true;
@@ -133,13 +148,20 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         let parsedUser: UserSession | null = null;
         let parsedAgency: Agency | null = null;
 
-        if (storedUser) {
-          parsedUser = JSON.parse(storedUser);
-          if (isMounted) setUser(parsedUser);
-        }
         if (storedAgency) {
           parsedAgency = JSON.parse(storedAgency);
           if (isMounted) setAgency(parsedAgency);
+        }
+        if (storedUser) {
+          parsedUser = JSON.parse(storedUser);
+          if (parsedUser && parsedAgency) {
+            const normalized = normalizeMasterAgencyRole(parsedUser, parsedAgency);
+            if (normalized !== parsedUser) {
+              parsedUser = normalized;
+              localStorage.setItem('taquilla_web_user', JSON.stringify(parsedUser));
+            }
+          }
+          if (isMounted) setUser(parsedUser);
         }
 
         // Fetch and await systemCycle so child views have accurate date boundaries immediately
@@ -161,6 +183,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
               if (data && isMounted) {
                 setAgency(data);
                 localStorage.setItem('taquilla_web_agency', JSON.stringify(data));
+                setUser((prev) => {
+                  if (!prev) return prev;
+                  const normalized = normalizeMasterAgencyRole(prev, data);
+                  if (normalized !== prev) {
+                    localStorage.setItem('taquilla_web_user', JSON.stringify(normalized));
+                  }
+                  return normalized;
+                });
               }
             })
             .catch((e: any) => console.warn('Could not auto-refresh agency on mount:', e));
@@ -178,7 +208,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return () => {
       isMounted = false;
     };
-  }, [fetchSystemCycle]);
+  }, [fetchSystemCycle, normalizeMasterAgencyRole]);
 
   useEffect(() => {
     const channel = supabase
@@ -391,6 +421,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           };
         }
       }
+
+      matchedUser = normalizeMasterAgencyRole(matchedUser, matchedAgency);
 
       clearMetricsCache();
       const activeCycle = await fetchSystemCycle(matchedUser.user_id || matchedAgency.user_id);

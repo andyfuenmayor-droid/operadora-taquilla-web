@@ -115,111 +115,132 @@ export const BankTransfersTab: React.FC = () => {
   const [loadingDaily, setLoadingDaily] = useState(false);
 
   // -------------------------------------------------------------
-  // 1. CARGAR CUENTAS BANCARIAS Y DISPOSITIVOS EXACTO A STREAMLIT
+  // 1. CARGAR CUENTAS BANCARIAS Y DISPOSITIVOS ASIGNADOS (FUENTE DE VERDAD: agencias.cuentas_asignadas)
   // -------------------------------------------------------------
   const loadAccountsAndDevices = useCallback(async () => {
     if (!agencyName) return;
     setLoadingData(true);
     try {
-      // 1. Obtener cuentas_asignadas desde agency o agencias table
-      let assignedAccountIds: number[] = [];
-      const rawAsig = agency?.cuentas_asignadas;
-      if (rawAsig) {
-        const rawList = Array.isArray(rawAsig) ? rawAsig : String(rawAsig).split(',');
-        for (const item of rawList) {
-          const itemStr = String(item).trim();
-          if (itemStr) {
-            const parsedId = parseInt(itemStr.split(' - ')[0], 10);
-            if (!isNaN(parsedId)) assignedAccountIds.push(parsedId);
-          }
-        }
-      }
-
-      if (assignedAccountIds.length === 0) {
-        const { data: agData } = await supabase
-          .table('agencias')
-          .select('cuentas_asignadas')
-          .eq('nombre_agencia', agencyName)
-          .maybeSingle();
-
-        if (agData?.cuentas_asignadas) {
-          const rawList = Array.isArray(agData.cuentas_asignadas)
-            ? agData.cuentas_asignadas
-            : String(agData.cuentas_asignadas).split(',');
-          for (const item of rawList) {
-            const itemStr = String(item).trim();
-            if (itemStr) {
-              const parsedId = parseInt(itemStr.split(' - ')[0], 10);
-              if (!isNaN(parsedId)) assignedAccountIds.push(parsedId);
-            }
-          }
-        }
-      }
-
-      // 2. Cargar cuentas bancarias
-      const { data: resC } = await supabase
-        .table('cuentas_bancarias')
-        .select('*');
-
-      const allCuentas = resC || [];
       const uId = String(agency?.user_id || user?.user_id || user?.id || '').trim();
       const agUpper = agencyName.toUpperCase().trim();
-      const validAgencies = [agUpper, 'TODAS', 'TODOS', 'GENERAL', 'DISPONIBLE'];
 
-      // Filtrar cuentas (excluyendo dispositivos)
+      // 1. Consultar SIEMPRE agencias.cuentas_asignadas fresco desde BD (evita caché obsoleta en localStorage)
+      let rawAsig: string | string[] | null | undefined = undefined;
+      try {
+        let agQuery = supabase.table('agencias').select('id, cuentas_asignadas');
+        if (agency?.id && !String(agency.id).startsWith('grp_')) {
+          agQuery = agQuery.eq('id', agency.id);
+        } else {
+          agQuery = agQuery.ilike('nombre_agencia', agencyName.trim());
+          if (uId) agQuery = agQuery.eq('user_id', uId);
+        }
+        const { data: agData } = await agQuery.maybeSingle();
+        if (agData && agData.cuentas_asignadas !== undefined) {
+          rawAsig = agData.cuentas_asignadas;
+        }
+      } catch (agFetchErr) {
+        console.warn('Could not fetch fresh cuentas_asignadas, falling back to session agency:', agFetchErr);
+      }
+
+      if (rawAsig === undefined) {
+        rawAsig = agency?.cuentas_asignadas;
+      }
+
+      const rawAsigStr = Array.isArray(rawAsig)
+        ? rawAsig.join(', ').trim()
+        : String(rawAsig ?? '').trim();
+      const rawAsigUpper = rawAsigStr.toUpperCase();
+
+      const isExplicitlyNone =
+        rawAsigUpper === 'NINGUNA' ||
+        rawAsigUpper === 'NONE' ||
+        rawAsigUpper === 'SIN CUENTAS' ||
+        rawAsigUpper === 'NINGUNO';
+
+      const assignedBankIds = new Set<number>();
+      const assignedDeviceIds = new Set<number>();
+      const assignedUntaggedIds = new Set<number>();
+
+      if (!isExplicitlyNone && rawAsigStr) {
+        const rawList = Array.isArray(rawAsig) ? rawAsig : rawAsigStr.split(',');
+        for (const item of rawList) {
+          const itemStr = String(item).trim();
+          if (!itemStr) continue;
+          const match = itemStr.match(/^(\d+)\s*-\s*/);
+          const parsedId = match ? parseInt(match[1], 10) : parseInt(itemStr.split(' - ')[0], 10);
+          if (isNaN(parsedId)) continue;
+
+          if (itemStr.toUpperCase().includes('[POS]')) {
+            assignedDeviceIds.add(parsedId);
+          } else if (itemStr.toUpperCase().includes('[CUENTA]')) {
+            assignedBankIds.add(parsedId);
+          } else {
+            assignedUntaggedIds.add(parsedId);
+          }
+        }
+      }
+
+      const hasExplicitAssignment =
+        isExplicitlyNone ||
+        assignedBankIds.size > 0 ||
+        assignedDeviceIds.size > 0 ||
+        assignedUntaggedIds.size > 0;
+
+      // Si el administrador dejó explícitamente NINGUNA, no mostrar ninguna cuenta ni dispositivo
+      if (isExplicitlyNone) {
+        setAccounts([]);
+        setDevices([]);
+        return;
+      }
+
+      // 2. Cargar cuentas bancarias filtradas por tenant user_id
+      let cbQuery = supabase.table('cuentas_bancarias').select('*');
+      if (uId) {
+        cbQuery = cbQuery.eq('user_id', uId);
+      }
+      const { data: resC } = await cbQuery;
+      const allCuentas = resC || [];
+
+      const validLegacyAgencies = [agUpper, 'TODAS', 'TODOS', 'GENERAL', 'DISPONIBLE'];
+
+      // Filtrar cuentas (excluyendo dispositivos e inactivas)
       const parsedCuentas: ParsedBankAccount[] = allCuentas
         .filter((acc: any) => {
           const tipo = String(acc.tipo_cuenta || '').toUpperCase().trim();
-          if (tipo === 'DISPOSITIVO DE PAGO') return false;
+          const banco = String(acc.banco || '').toUpperCase().trim();
+          if (tipo === 'DISPOSITIVO DE PAGO' || banco.startsWith('DISPOSITIVO')) return false;
 
+          const est = String(acc.estatus || acc.estado || 'ACTIVA').toUpperCase().trim();
+          if (est === 'INACTIVA' || est === 'INACTIVO') return false;
+
+          const accId = Number(acc.id);
+          if (hasExplicitAssignment) {
+            return assignedBankIds.has(accId) || assignedUntaggedIds.has(accId);
+          }
+
+          // Solo para agencias legacy sin cuentas_asignadas configurado (null/vacío)
           const accAg = String(acc.agencia_asignada || '').toUpperCase().trim();
           const metAcep = String(acc.metodos_aceptados || '').toUpperCase().trim();
-          const condAg = validAgencies.includes(accAg) || (metAcep && metAcep.includes(agUpper));
-          const condId = assignedAccountIds.length > 0 && assignedAccountIds.includes(Number(acc.id));
-
-          return condAg || condId;
+          return validLegacyAgencies.includes(accAg) || (Boolean(metAcep) && metAcep.includes(agUpper));
         })
-        .map((acc: any) => {
-          const rawMon = String(acc.moneda || 'BS').trim().toUpperCase();
-          const cleanMon = rawMon.includes('BS') || rawMon.includes('VES') ? 'Bs' : (rawMon.includes('COP') ? 'COP' : 'USD');
-          return {
-            id: Number(acc.id),
-            banco: String(acc.banco || 'BANCO').toUpperCase().trim(),
-            titular: String(acc.titular || '').toUpperCase().trim(),
-            numero_cuenta: String(acc.numero_cuenta || acc.identificador || acc.email || 'N/A').trim(),
-            moneda: cleanMon,
-            tipo_cuenta: String(acc.tipo_cuenta || 'CORRIENTE').toUpperCase().trim(),
-            agencia_asignada: String(acc.agencia_asignada || agencyName).toUpperCase().trim(),
-            saldo_inicial: Number(acc.saldo_inicial) || 0,
-            estatus: String(acc.estatus || acc.estado || 'ACTIVA').toUpperCase().trim(),
-          };
-        })
+        .map((acc: any) => ({
+          id: Number(acc.id),
+          banco: String(acc.banco || 'BANCO').toUpperCase().trim(),
+          titular: String(acc.titular || '').toUpperCase().trim(),
+          numero_cuenta: String(acc.numero_cuenta || acc.identificador || acc.email || 'N/A').trim(),
+          moneda: normalizarMoneda(acc.moneda || 'BS'),
+          tipo_cuenta: String(acc.tipo_cuenta || 'CORRIENTE').toUpperCase().trim(),
+          agencia_asignada: String(acc.agencia_asignada || agencyName).toUpperCase().trim(),
+          saldo_inicial: Number(acc.saldo_inicial) || 0,
+          estatus: String(acc.estatus || acc.estado || 'ACTIVA').toUpperCase().trim(),
+        }))
         .sort((a: ParsedBankAccount, b: ParsedBankAccount) => a.id - b.id);
 
-      // Fallback si no hubo coincidencia y no hay IDs asignados
-      if (parsedCuentas.length === 0 && assignedAccountIds.length === 0 && allCuentas.length > 0) {
-        const fallback = allCuentas
-          .filter((acc: any) => String(acc.user_id || '').trim() === uId && String(acc.tipo_cuenta || '').toUpperCase().trim() !== 'DISPOSITIVO DE PAGO')
-          .map((acc: any) => ({
-            id: Number(acc.id),
-            banco: String(acc.banco || 'BANCO').toUpperCase().trim(),
-            titular: String(acc.titular || '').toUpperCase().trim(),
-            numero_cuenta: String(acc.numero_cuenta || acc.identificador || acc.email || 'N/A').trim(),
-            moneda: normalizarMoneda(acc.moneda || 'BS'),
-            tipo_cuenta: String(acc.tipo_cuenta || 'CORRIENTE').toUpperCase().trim(),
-            agencia_asignada: String(acc.agencia_asignada || agencyName).toUpperCase().trim(),
-            saldo_inicial: Number(acc.saldo_inicial) || 0,
-            estatus: String(acc.estatus || acc.estado || 'ACTIVA').toUpperCase().trim(),
-          }))
-          .sort((a: ParsedBankAccount, b: ParsedBankAccount) => a.id - b.id);
-        setAccounts(fallback);
-      } else {
-        setAccounts(parsedCuentas);
-      }
+      setAccounts(parsedCuentas);
 
       // 3. Cargar Dispositivos de Pago (POS / BioPago)
       const parsedDevices: ParsedPaymentDevice[] = [];
-      
+
       // De cuentas_bancarias con tipo DISPOSITIVO DE PAGO
       allCuentas
         .filter((acc: any) => {
@@ -228,10 +249,16 @@ export const BankTransfersTab: React.FC = () => {
           const isDisp = tipo === 'DISPOSITIVO DE PAGO' || banco.startsWith('DISPOSITIVO');
           if (!isDisp) return false;
 
+          const est = String(acc.estatus || acc.estado || 'ACTIVO').toUpperCase().trim();
+          if (est === 'INACTIVO' || est === 'INACTIVA') return false;
+
+          const accId = Number(acc.id);
+          if (hasExplicitAssignment) {
+            return assignedDeviceIds.has(accId) || assignedUntaggedIds.has(accId);
+          }
+
           const accAg = String(acc.agencia_asignada || '').toUpperCase().trim();
-          const condAg = validAgencies.includes(accAg);
-          const condId = assignedAccountIds.length > 0 && assignedAccountIds.includes(Number(acc.id));
-          return condAg || condId;
+          return validLegacyAgencies.includes(accAg);
         })
         .forEach((d: any) => {
           parsedDevices.push({
@@ -241,32 +268,42 @@ export const BankTransfersTab: React.FC = () => {
             serial_tid: String(d.numero_cuenta || 'S/N').trim(),
             cuenta_asociada: String(d.documento_titular || 'SIN CUENTA').trim(),
             agencia_asignada: String(d.agencia_asignada || agencyName).trim(),
-            moneda: String(d.moneda || 'USD').trim().toUpperCase(),
+            moneda: normalizarMoneda(d.moneda || 'USD'),
             estatus: String(d.estatus || d.estado || 'ACTIVO').toUpperCase().trim(),
             notas: String(d.notas || ''),
           });
         });
 
-      // De tabla dispositivos_pago
+      // De tabla dispositivos_pago (filtrada estrictamente por tenant y asignación)
       try {
-        const { data: resDisp } = await supabase.table('dispositivos_pago').select('*');
+        let dispQuery = supabase.table('dispositivos_pago').select('*');
+        if (uId) {
+          dispQuery = dispQuery.eq('user_id', uId);
+        }
+        const { data: resDisp } = await dispQuery;
         if (resDisp && resDisp.length > 0) {
           resDisp.forEach((d: any) => {
+            const est = String(d.estatus || 'ACTIVO').toUpperCase().trim();
+            if (est === 'INACTIVO' || est === 'INACTIVA') return;
+
+            const dId = Number(d.id);
             const dAg = String(d.agencia_asignada || d.agencia || '').toUpperCase().trim();
-            if (validAgencies.includes(dAg) || String(d.user_id || '').trim() === uId) {
-              if (!parsedDevices.some((existing) => existing.id === Number(d.id))) {
-                parsedDevices.push({
-                  id: Number(d.id),
-                  alias_nombre: String(d.nombre_dispositivo || d.alias || d.titular || 'POS').toUpperCase().trim(),
-                  tipo_dispositivo: String(d.tipo_dispositivo || 'PUNTO DE VENTA (POS)').trim(),
-                  serial_tid: String(d.serial_pos || d.serial || 'S/N').trim(),
-                  cuenta_asociada: String(d.cuenta_asociada || d.cuenta_banco || 'PRINCIPAL').trim(),
-                  agencia_asignada: String(d.agencia_asignada || agencyName).trim(),
-                  moneda: String(d.moneda || 'USD').trim().toUpperCase(),
-                  estatus: String(d.estatus || 'ACTIVO').toUpperCase().trim(),
-                  notas: String(d.notas || ''),
-                });
-              }
+            const isAssigned = hasExplicitAssignment
+              ? assignedDeviceIds.has(dId) || assignedUntaggedIds.has(dId)
+              : validLegacyAgencies.includes(dAg);
+
+            if (isAssigned && !parsedDevices.some((existing) => existing.id === dId)) {
+              parsedDevices.push({
+                id: dId,
+                alias_nombre: String(d.nombre_dispositivo || d.alias || d.titular || 'POS').toUpperCase().trim(),
+                tipo_dispositivo: String(d.tipo_dispositivo || 'PUNTO DE VENTA (POS)').trim(),
+                serial_tid: String(d.serial_pos || d.serial_tid || d.serial || 'S/N').trim(),
+                cuenta_asociada: String(d.cuenta_asociada || d.cuenta_banco || 'PRINCIPAL').trim(),
+                agencia_asignada: String(d.agencia_asignada || agencyName).trim(),
+                moneda: normalizarMoneda(d.moneda || 'USD'),
+                estatus: est,
+                notas: String(d.notas || ''),
+              });
             }
           });
         }
@@ -280,7 +317,7 @@ export const BankTransfersTab: React.FC = () => {
     } finally {
       setLoadingData(false);
     }
-  }, [agencyName, agency?.cuentas_asignadas, agency?.user_id, user?.user_id, user?.id]);
+  }, [agencyName, agency?.id, agency?.cuentas_asignadas, agency?.user_id, user?.user_id, user?.id]);
 
   useEffect(() => {
     loadAccountsAndDevices();
@@ -338,9 +375,10 @@ export const BankTransfersTab: React.FC = () => {
 
   useEffect(() => {
     if (subTab === 'registrar') {
+      loadAccountsAndDevices();
       loadDebtMetrics(true);
     }
-  }, [subTab, loadDebtMetrics]);
+  }, [subTab, loadAccountsAndDevices, loadDebtMetrics]);
 
   // -------------------------------------------------------------
   // 4. MAPA UNIFICADO DE DESTINOS PARA EL SELECTOR DE REGISTRO
@@ -393,17 +431,8 @@ export const BankTransfersTab: React.FC = () => {
       });
     });
 
-    if (list.length === 0 && !loadingData) {
-      list.push({
-        label: 'Cuenta Operadora General (USD)',
-        moneda: 'USD',
-        metodo: 'Transferencia Bancaria',
-        isDevice: false,
-      });
-    }
-
     return list;
-  }, [accounts, devices, loadingData]);
+  }, [accounts, devices]);
 
   // Selección inicial y reactiva automática del destino correcto
   useEffect(() => {
@@ -412,14 +441,16 @@ export const BankTransfersTab: React.FC = () => {
       if (!selectedDestinoLabel || !exists) {
         setSelectedDestinoLabel(destinationOptions[0].label);
       }
+    } else if (selectedDestinoLabel) {
+      setSelectedDestinoLabel('');
     }
   }, [destinationOptions, selectedDestinoLabel]);
 
   const currentDestinoMeta = useMemo(() => {
     return destinationOptions.find((d) => d.label === selectedDestinoLabel) || destinationOptions[0] || {
       label: '',
-      moneda: 'Bs',
-      metodo: 'Transferencia Bancaria',
+      moneda: '—',
+      metodo: 'Sin cuentas asignadas',
       isDevice: false,
     };
   }, [destinationOptions, selectedDestinoLabel]);
@@ -437,6 +468,11 @@ export const BankTransfersTab: React.FC = () => {
     e.preventDefault();
     if (isDayClosed) {
       setFormError(`El día ${fechaPago} está cerrado. No se pueden registrar pagos.`);
+      return;
+    }
+
+    if (destinationOptions.length === 0) {
+      setFormError('No tienes cuentas bancarias ni dispositivos asignados por la administración.');
       return;
     }
 
@@ -715,6 +751,15 @@ export const BankTransfersTab: React.FC = () => {
           }
         }
       )
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'agencias' }, () => {
+        loadAccountsAndDevices();
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'cuentas_bancarias' }, () => {
+        loadAccountsAndDevices();
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'dispositivos_pago' }, () => {
+        loadAccountsAndDevices();
+      })
       .subscribe();
 
     return () => {
@@ -722,7 +767,7 @@ export const BankTransfersTab: React.FC = () => {
       unsubRejected();
       supabase.removeChannel(channel);
     };
-  }, [agencyName, fetchDailyTransfers, fetchHistorial, clearMetricsCache, loadDebtMetrics]);
+  }, [agencyName, fetchDailyTransfers, fetchHistorial, clearMetricsCache, loadDebtMetrics, loadAccountsAndDevices]);
 
   // Resumen métrico para el historial
   const historialMetrics = useMemo(() => {
@@ -758,10 +803,10 @@ export const BankTransfersTab: React.FC = () => {
         <div>
           <h2 className="text-lg sm:text-xl font-bold tracking-tight text-slate-900 dark:text-zinc-50 flex items-center gap-2">
             <Landmark className="w-5 h-5 text-slate-400 dark:text-zinc-400" strokeWidth={1.75} />
-            <span>Gestión Bancaria</span>
+            <span>Gestión Bancaria / POS</span>
           </h2>
           <p className="text-xs text-slate-500 dark:text-zinc-400 mt-0.5">
-            Terminal: <span className="font-semibold text-slate-800 dark:text-zinc-200">{agencyName || 'AGENCIA GENERAL'}</span>
+            Terminal: <span className="font-semibold text-slate-800 dark:text-zinc-200">{agencyName || 'AGENCIA GENERAL'}</span> &bull; Transferencias, Pago Móvil, Zelle y Dispositivos POS / Biopago
           </p>
         </div>
 
@@ -1179,13 +1224,18 @@ export const BankTransfersTab: React.FC = () => {
                   <select
                     value={selectedDestinoLabel}
                     onChange={(e) => setSelectedDestinoLabel(e.target.value)}
-                    className="w-full bg-white dark:bg-zinc-950 border border-slate-200/80 dark:border-white/10 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-zinc-50 font-medium focus:outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-600/20"
+                    disabled={destinationOptions.length === 0}
+                    className="w-full bg-white dark:bg-zinc-950 border border-slate-200/80 dark:border-white/10 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-zinc-50 font-medium focus:outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-600/20 disabled:opacity-60"
                   >
-                    {destinationOptions.map((opt, idx) => (
-                      <option key={idx} value={opt.label}>
-                        {opt.label}
-                      </option>
-                    ))}
+                    {destinationOptions.length === 0 ? (
+                      <option value="">Sin cuentas ni dispositivos asignados</option>
+                    ) : (
+                      destinationOptions.map((opt, idx) => (
+                        <option key={idx} value={opt.label}>
+                          {opt.label}
+                        </option>
+                      ))
+                    )}
                   </select>
                 </div>
               </div>
@@ -1283,7 +1333,7 @@ export const BankTransfersTab: React.FC = () => {
               <div className="pt-2">
                 <button
                   type="submit"
-                  disabled={submitting || isDayClosed}
+                  disabled={submitting || isDayClosed || destinationOptions.length === 0}
                   className="w-full py-3 px-4 rounded-xl font-semibold text-xs sm:text-sm transition-all flex items-center justify-center gap-2 cursor-pointer bg-indigo-600 hover:bg-indigo-500 text-white shadow-xs disabled:opacity-50"
                 >
                   <Send className="w-4 h-4" strokeWidth={1.75} />

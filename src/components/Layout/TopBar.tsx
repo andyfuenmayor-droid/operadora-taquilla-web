@@ -71,7 +71,7 @@ export const TopBar: React.FC<TopBarProps> = ({ currentTab, onTabChange }) => {
               className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold shadow-xs transition-colors cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5" strokeWidth={1.75} />
-              <span>Registrar Pago</span>
+              <span>Pago Efectivo</span>
             </button>
           )}
 

@@ -124,19 +124,19 @@ export const PaymentsTab: React.FC = () => {
     }
   }, [paymentTypeOptions, assignedCurrencies, tipoPago, monedaPago]);
 
-  // Cargar lista de cajeros para Supervisor
+  // Cargar lista de cajeros (solo Supervisor)
   useEffect(() => {
-    if (isSupervisor) {
-      const fetchCashiers = async () => {
-        try {
-          let q = supabase
-            .table('taquilla_usuarios')
-            .select('id, usuario, nombre_cajero, rol')
-            .eq('rol', 'cajero');
+    if (!isSupervisor) return;
+    const fetchCashiers = async () => {
+      try {
+        let q = supabase
+          .table('taquilla_usuarios')
+          .select('id, usuario, nombre_cajero, rol')
+          .eq('rol', 'cajero');
 
-          if (agency?.id) {
-            q = q.eq('agencia_id', agency.id);
-          }
+        if (agency?.id) {
+          q = q.eq('agencia_id', agency.id);
+        }
 
         const { data: cajs } = await q;
         const cajeros = (cajs || []).map((u: any) => ({
@@ -144,24 +144,45 @@ export const PaymentsTab: React.FC = () => {
           nombre: u.nombre_cajero || u.usuario,
         }));
         setCashiersList(cajeros);
+      } catch (err) {
+        console.error('Error fetching cashiers in payments:', err);
+      }
+    };
+    fetchCashiers();
+  }, [isSupervisor, agency?.id]);
 
-        // Cobradores
-        const { data: cobs } = await supabase
+  // Cargar lista de cobradores activos (Supervisor y Agencia)
+  useEffect(() => {
+    if (!isSupervisor && !isAgencia) return;
+    const fetchCobradores = async () => {
+      try {
+        const tenantUserId = agency?.user_id || user?.user_id;
+        let q = supabase
           .table('cda_cobradores')
           .select('id, nombre, usuario, activo')
           .eq('activo', true)
           .order('nombre');
+
+        if (tenantUserId) {
+          q = q.eq('user_id', String(tenantUserId).trim());
+        }
+
+        const { data: cobs } = await q;
         if (cobs && cobs.length > 0) {
           setCobradoresList(cobs);
-          setSelectedCobradorId(String(cobs[0].id));
+          setSelectedCobradorId((prev) =>
+            prev && cobs.some((c: any) => String(c.id) === prev) ? prev : String(cobs[0].id)
+          );
+        } else {
+          setCobradoresList([]);
+          setSelectedCobradorId('');
         }
       } catch (err) {
-        console.error('Error fetching cashiers and cobradores in payments:', err);
+        console.error('Error fetching cobradores in payments:', err);
       }
     };
-    fetchCashiers();
-    }
-  }, [isSupervisor, agency?.id]);
+    fetchCobradores();
+  }, [isSupervisor, isAgencia, agency?.user_id, user?.user_id]);
 
   // Sincronizar fechas por defecto si cambia el ciclo
   useEffect(() => {
@@ -340,10 +361,18 @@ export const PaymentsTab: React.FC = () => {
       const proceed = window.confirm(
         `Atención: El monto ingresado (${formatMoney(parsedMonto, monedaPago)}) excede el efectivo disponible en caja (${formatMoney(currentSaldoEnCaja, monedaPago)}).\n\n¿Desea continuar con el registro de todas formas?`
       );
-      if (!proceed) return;
+      if (!proceed) {
+        setSubmitting(false);
+        return;
+      }
     }
 
     if (isEntregaCobrador) {
+      if (cobradoresList.length > 0 && !selectedCobradorId) {
+        setErrorMsg('Seleccione un cobrador de ruta para generar el PIN de entrega.');
+        setSubmitting(false);
+        return;
+      }
       pin6 = `${Math.floor(Math.random() * 900000 + 100000)}`;
       qrTokenVal = `QR-REC-${pin6}`;
       if (selectedCobradorId) {
@@ -354,13 +383,15 @@ export const PaymentsTab: React.FC = () => {
     }
 
     try {
-      const supName = user?.nombre || user?.usuario || 'Supervisor';
+      const actorName = user?.nombre || user?.usuario || (isAgencia ? agencyName || 'Agencia' : 'Supervisor');
+      const tenantUserId = agency?.user_id || user?.user_id || user?.id;
+      const actorRolLabel = isAgencia ? 'Agencia' : 'Supervisor';
       const newPayment = {
         fecha: fechaPago,
         agencia: agencyName,
         nombre_agency: agencyName,
         cajero_id: isEntregaCobrador ? null : (user?.id ? String(user.id) : null),
-        user_id: user?.user_id || user?.id,
+        user_id: tenantUserId,
         tipo_pago: tipoPago,
         monto: Math.round(parsedMonto * 100) / 100,
         moneda: monedaPago,
@@ -369,8 +400,8 @@ export const PaymentsTab: React.FC = () => {
         cobrador_nombre: cobradorNomStr,
         confirmado: isEntregaCobrador,
         confirmado_supervisor: isEntregaCobrador,
-        supervisor_nombre: isEntregaCobrador ? supName : null,
-        comentario_supervisor: isEntregaCobrador ? `Entrega Supervisor (${supName}) a Cobrador (${cobradorNomStr || 'Cobrador'}) - (PIN: ${pin6})` : null,
+        supervisor_nombre: isEntregaCobrador ? actorName : null,
+        comentario_supervisor: isEntregaCobrador ? `Entrega ${actorRolLabel} (${actorName}) a Cobrador (${cobradorNomStr || 'Cobrador'}) - (PIN: ${pin6})` : null,
         rechazado: false,
       };
 
@@ -395,20 +426,23 @@ export const PaymentsTab: React.FC = () => {
         created_at: new Date().toISOString(),
       });
 
-      if (isEntregaCobrador) {
-        // También asentar en cda_caja_efectivo_supervisor como salida de custodia
-        await supabase
+      if (isEntregaCobrador && isSupervisor) {
+        // También asentar en cda_caja_efectivo_supervisor como salida de custodia (solo Supervisor)
+        const { error: errCaja } = await supabase
           .table('cda_caja_efectivo_supervisor')
           .insert({
-            user_id: user?.id,
+            user_id: tenantUserId,
             agencia: agencyName,
-            supervisor_nombre: supName,
+            supervisor_nombre: actorName,
             tipo_movimiento: 'ENTREGA_COBRADOR',
             monto: Math.round(parsedMonto * 100) / 100,
             moneda: monedaPago,
             pago_id: insData?.id || null,
             comentario: `Entrega de caja ${agencyName} a Cobrador (Cobrador: ${cobradorNomStr || 'Cobrador'} | PIN: ${pin6})`
           });
+        if (errCaja) {
+          console.warn('Advertencia al registrar salida en cda_caja_efectivo_supervisor:', errCaja.message);
+        }
       }
 
       confetti({ particleCount: 35, spread: 60, origin: { y: 0.8 } });
@@ -604,7 +638,7 @@ export const PaymentsTab: React.FC = () => {
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold shadow-xs transition-colors cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5" strokeWidth={2} />
-              <span>Registrar Pago</span>
+              <span>Registrar Pago Efectivo</span>
             </button>
           )}
         </div>
@@ -882,10 +916,15 @@ export const PaymentsTab: React.FC = () => {
                 <tbody className="divide-y divide-slate-100 dark:divide-white/5">
                   {payments.map((p) => {
                     const cajeroLabel = p.cajero_id
-                      ? cashiersList.find((c) => String(c.id) === String(p.cajero_id))?.nombre || p.nombre_cajero || p.cajero || 'Cajero'
+                      ? cashiersList.find((c) => String(c.id) === String(p.cajero_id))?.nombre ||
+                        p.nombre_cajero ||
+                        p.cajero ||
+                        (isAgencia ? agencyName || 'Agencia' : 'Cajero')
                       : p.tipo_pago?.includes('Cobrador')
                       ? p.supervisor_nombre
-                        ? `${p.supervisor_nombre} (Supervisor)`
+                        ? `${p.supervisor_nombre} (${isAgencia ? 'Agencia' : 'Supervisor'})`
+                        : isAgencia
+                        ? agencyName || 'Agencia'
                         : 'Supervisor'
                       : p.supervisor_nombre || agency?.usuario_taquilla || 'Taquilla';
 
@@ -944,10 +983,15 @@ export const PaymentsTab: React.FC = () => {
             <div className="md:hidden divide-y divide-slate-100 dark:divide-white/5">
               {payments.map((p) => {
                 const cajeroLabel = p.cajero_id
-                  ? cashiersList.find((c) => String(c.id) === String(p.cajero_id))?.nombre || p.nombre_cajero || p.cajero || 'Cajero'
+                  ? cashiersList.find((c) => String(c.id) === String(p.cajero_id))?.nombre ||
+                    p.nombre_cajero ||
+                    p.cajero ||
+                    (isAgencia ? agencyName || 'Agencia' : 'Cajero')
                   : p.tipo_pago?.includes('Cobrador')
                   ? p.supervisor_nombre
-                    ? `${p.supervisor_nombre} (Supervisor)`
+                    ? `${p.supervisor_nombre} (${isAgencia ? 'Agencia' : 'Supervisor'})`
+                    : isAgencia
+                    ? agencyName || 'Agencia'
                     : 'Supervisor'
                   : p.supervisor_nombre || agency?.usuario_taquilla || 'Taquilla';
 
@@ -991,11 +1035,11 @@ export const PaymentsTab: React.FC = () => {
         )}
       </div>
 
-      {/* 5. Slide-over Drawer (Desktop) / Bottom Sheet (Mobile): Registrar Nuevo Pago */}
+      {/* 5. Slide-over Drawer (Desktop) / Bottom Sheet (Mobile): Registrar Pago en Efectivo */}
       <ModalDrawer
         open={drawerOpen && (!isDayClosed || isSupervisor)}
         onClose={() => setDrawerOpen(false)}
-        title="Registrar Nuevo Pago"
+        title="Registrar Pago en Efectivo"
         subtitle={agencyName || 'Taquilla POS'}
         icon={<CreditCard className="w-4 h-4" strokeWidth={1.75} />}
       >
