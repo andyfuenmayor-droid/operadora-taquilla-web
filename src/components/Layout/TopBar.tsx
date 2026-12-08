@@ -12,9 +12,9 @@ interface TopBarProps {
 }
 
 export const TopBar: React.FC<TopBarProps> = ({ currentTab, onTabChange }) => {
-  const { user, systemCycle, logout } = useAuth();
+  const { user, canAccessDailyCuadre, systemCycle, logout } = useAuth();
   const role = (user?.rol || 'cajero').toLowerCase();
-  const viewTitle = getViewTitle(currentTab, role);
+  const viewTitle = getViewTitle(currentTab, role, canAccessDailyCuadre);
   const todayStr = getTodayDateString();
 
   return (

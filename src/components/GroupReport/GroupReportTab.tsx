@@ -82,15 +82,9 @@ export const GroupReportTab: React.FC = () => {
       const agNames = agList.map((a) => a.nombre_agencia.toUpperCase());
       const agCleanNames = agList.map((a) => a.nombre_agencia.replace(/^AGENCIA\s+/i, '').trim().toUpperCase());
 
-      // 3. Cargar ventas del ciclo
-      let rawSales: any[] = [];
+      // 3. Cargar ventas del ciclo desde tabla unificada carga_actual
       const { data: salesCarga } = await supabase.table('carga_actual').select('*');
-      if (salesCarga && salesCarga.length > 0) {
-        rawSales = salesCarga;
-      } else {
-        const { data: salesDiarias } = await supabase.table('cda_reportes_diarios').select('*');
-        if (salesDiarias) rawSales = salesDiarias;
-      }
+      const rawSales: any[] = salesCarga || [];
 
       // Filtrar ventas de las agencias del árbol
       const scopedSales = rawSales.filter((s: any) => {

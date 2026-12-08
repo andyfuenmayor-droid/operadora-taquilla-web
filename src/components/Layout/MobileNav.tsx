@@ -9,11 +9,11 @@ interface MobileNavProps {
 }
 
 export const MobileNav: React.FC<MobileNavProps> = ({ currentTab, onTabChange }) => {
-  const { user, systemCycle, logout } = useAuth();
+  const { user, agency, assignedAgencies, canAccessDailyCuadre, switchActiveAgency, systemCycle, logout } = useAuth();
   const [moreOpen, setMoreOpen] = useState(false);
 
   const role = (user?.rol || 'cajero').toLowerCase();
-  const items = getNavItemsForRole(role);
+  const items = getNavItemsForRole(role, canAccessDailyCuadre);
 
   // Para cobrador (1 solo item), barra compacta simple
   if (items.length <= 1) {
@@ -183,6 +183,29 @@ export const MobileNav: React.FC<MobileNavProps> = ({ currentTab, onTabChange })
                 <X className="w-4 h-4" strokeWidth={1.75} />
               </button>
             </div>
+
+            {/* Multi-Taquilla selector in Mobile */}
+            {assignedAgencies.length > 1 && (
+              <div className="space-y-1">
+                <label className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-zinc-500 block">
+                  Taquilla Activa ({assignedAgencies.length})
+                </label>
+                <select
+                  value={String(agency?.id || '')}
+                  onChange={(e) => {
+                    switchActiveAgency(e.target.value);
+                    setMoreOpen(false);
+                  }}
+                  className="w-full bg-slate-50 dark:bg-zinc-950 border border-slate-200/80 dark:border-white/10 rounded-xl px-3 py-2 text-xs font-semibold text-slate-900 dark:text-zinc-50"
+                >
+                  {assignedAgencies.map((ag) => (
+                    <option key={String(ag.id)} value={String(ag.id)}>
+                      {ag.nombre_agencia}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
 
             {/* Active cycle emerald badge */}
             <div className="px-3 py-2 rounded-xl bg-emerald-50/80 dark:bg-emerald-500/10 border border-emerald-200/80 dark:border-emerald-500/20 flex items-center justify-between">

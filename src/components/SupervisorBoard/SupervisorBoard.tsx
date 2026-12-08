@@ -380,10 +380,10 @@ export const SupervisorBoard: React.FC = () => {
       });
       setPendingTransfers(scopedTransfers);
 
-      // 6. Fetch datos de agencias y cierres (si es supervisor o grupo, acotado a su jurisdicción)
+      // 6. Fetch datos de agencias desde tabla unificada carga_actual (acotado a su jurisdicción)
       let qSales = supabase
-        .table('cda_reportes_diarios')
-        .select('nombre_agency, monto_venta, comision, monto_premios, cerrado')
+        .table('carga_actual')
+        .select('agencia, venta, comision, premios')
         .eq('fecha', fecha);
 
       let qGastos = supabase
@@ -397,7 +397,7 @@ export const SupervisorBoard: React.FC = () => {
         .eq('fecha', fecha);
 
       if (user?.rol === 'supervisor' && agencyName) {
-        qSales = qSales.ilike('nombre_agency', agencyName.trim());
+        qSales = qSales.ilike('agencia', agencyName.trim());
         qGastos = qGastos.or(`agencia.ilike.${agencyName.trim()},nombre_agency.ilike.${agencyName.trim()}`);
         qSaldo = qSaldo.ilike('nombre_agency', agencyName.trim());
       }
@@ -409,7 +409,7 @@ export const SupervisorBoard: React.FC = () => {
       const mapAgencies: Record<string, AgencySummary> = {};
 
       (sData || []).forEach((row: any) => {
-        const ag = row.nombre_agency || 'Sin Agencia';
+        const ag = row.agencia || 'Sin Agencia';
         if (!mapAgencies[ag]) {
           mapAgencies[ag] = {
             agencia: ag,
@@ -418,14 +418,13 @@ export const SupervisorBoard: React.FC = () => {
             totalGastos: 0,
             totalBanco: 0,
             saldoEstimado: 0,
-            cerrado: Boolean(row.cerrado),
+            cerrado: false,
           };
         }
-        const venta = Number(row.monto_venta) || 0;
+        const venta = Number(row.venta) || 0;
         const comision = Number(row.comision) || 0;
         mapAgencies[ag].totalVentas += (venta - comision);
-        mapAgencies[ag].totalPremios += Number(row.monto_premios) || 0;
-        if (row.cerrado) mapAgencies[ag].cerrado = true;
+        mapAgencies[ag].totalPremios += Number(row.premios) || 0;
       });
 
       (gData || []).forEach((row: any) => {

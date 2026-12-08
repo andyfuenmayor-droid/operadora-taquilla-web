@@ -96,7 +96,7 @@ export const PaymentsTab: React.FC = () => {
 
   const agencyName = agency?.nombre_agencia || '';
   const isSupervisor = user?.rol === 'supervisor' || user?.rol === 'admin' || user?.rol === 'grupo';
-  const isAgencia = user?.rol === 'agencia';
+  const isAgencia = user?.rol === 'agencia' || user?.rol === 'supervisor_taquilla';
 
   // Opciones de Concepto según el rol
   const paymentTypeOptions = React.useMemo(() => {

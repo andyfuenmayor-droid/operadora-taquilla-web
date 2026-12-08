@@ -301,9 +301,9 @@ export async function fetchFullCycleMetrics(
   const fHastaEfectivo = fHastaAdmin > todayStr ? fHastaAdmin : todayStr;
   const fDesdeCarga = fDesdeAdmin <= todayStr ? fDesdeAdmin : todayStr;
 
-  // En el modelo unificado (sin auditoría híbrida), las ventas, premios y comisiones
-  // pertenecen a la agencia (carga_actual). El rol cajero visualiza las ventas oficiales
-  // de la agencia exactamente igual que el rol agencia.
+  // En el modelo unificado, las ventas, premios y comisiones pertenecen a la agencia
+  // (carga_actual). El rol cajero visualiza las ventas oficiales de la agencia
+  // exactamente igual que el rol agencia.
   let cajeroId: string | undefined = undefined;
   if (options?.filterCajeroId !== undefined && options?.filterCajeroId !== null && options.filterCajeroId !== 'all') {
     cajeroId = String(options.filterCajeroId);
@@ -367,31 +367,6 @@ export async function fetchFullCycleMetrics(
           moneda: normalizarMoneda(r.moneda),
           sistema: String(r.sistema || 'BETM3').trim().toUpperCase()
         }));
-      }
-
-      // Fallback a cda_reportes_diarios
-      const { data: dataRep } = await supabase
-        .from('cda_reportes_diarios')
-        .select('*')
-        .ilike('nombre_agency', agencyName)
-        .gte('fecha', fDesdeCarga)
-        .lte('fecha', fHastaEfectivo);
-
-      if (dataRep && dataRep.length > 0) {
-        return dataRep.map((r: any) => {
-          const v = Number(r.monto_ventas ?? r.monto_venta ?? 0);
-          const c = Number(r.comision ?? 0);
-          const p = Number(r.monto_premios ?? 0);
-          return {
-            ...r,
-            monto_venta: v,
-            comision: c,
-            monto_premios: p,
-            neto: Number(r.neto ?? (v - c - p)),
-            moneda: normalizarMoneda(r.moneda),
-            sistema: String(r.sistema || 'BETM3').trim().toUpperCase()
-          };
-        });
       }
 
       // Fallback a cierres_semanales para ciclos archivados

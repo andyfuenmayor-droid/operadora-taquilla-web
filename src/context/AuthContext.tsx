@@ -7,6 +7,9 @@ import { clearMetricsCache } from '../utils/operationalDashboard';
 interface AuthContextType {
   user: UserSession | null;
   agency: Agency | null;
+  assignedAgencies: Agency[];
+  canAccessDailyCuadre: boolean;
+  switchActiveAgency: (agencyId: number | string) => void;
   systemCycle: SystemCycle | null;
   assignedSystems: string[];
   assignedCurrencies: string[];
@@ -17,6 +20,27 @@ interface AuthContextType {
   login: (usuario: string, clave: string) => Promise<{ success: boolean; message?: string }>;
   logout: () => void;
   refreshAgency: () => Promise<void>;
+}
+
+function parseAgencyIdList(raw: any, fallbackId?: string | number): number[] {
+  let ids: number[] = [];
+  if (Array.isArray(raw)) {
+    ids = raw.map((v) => Number(v)).filter((n) => !isNaN(n) && n > 0);
+  } else if (typeof raw === 'string' && raw.trim()) {
+    try {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) {
+        ids = parsed.map((v) => Number(v)).filter((n) => !isNaN(n) && n > 0);
+      }
+    } catch {
+      ids = raw.split(',').map((v) => Number(v.trim())).filter((n) => !isNaN(n) && n > 0);
+    }
+  }
+  const fbNum = Number(fallbackId);
+  if (!isNaN(fbNum) && fbNum > 0 && !ids.includes(fbNum)) {
+    ids.unshift(fbNum);
+  }
+  return Array.from(new Set(ids));
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -36,9 +60,40 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const [user, setUser] = useState<UserSession | null>(null);
   const [agency, setAgency] = useState<Agency | null>(null);
+  const [assignedAgencies, setAssignedAgencies] = useState<Agency[]>([]);
   const [systemCycle, setSystemCycle] = useState<SystemCycle | null>(getInitialSystemCycle);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [isDayClosed, setIsDayClosed] = useState<boolean>(false);
+
+  const canAccessDailyCuadre = React.useMemo(() => {
+    if (!user) return false;
+    if (user.rol === 'supervisor_taquilla') return true;
+    if (user.rol === 'agencia' && agency?.cuadre_diario_activo) {
+      try {
+        const cfg =
+          typeof agency.cuadre_diario_config === 'string'
+            ? JSON.parse(agency.cuadre_diario_config)
+            : agency.cuadre_diario_config;
+        return cfg?.permitir_agencia_acceso !== false;
+      } catch {
+        return true;
+      }
+    }
+    return false;
+  }, [user, agency?.cuadre_diario_activo, agency?.cuadre_diario_config]);
+
+  const switchActiveAgency = useCallback(
+    (agencyId: number | string) => {
+      const target = assignedAgencies.find((a) => String(a.id) === String(agencyId));
+      if (!target) return;
+      clearMetricsCache();
+      setAgency(target);
+      try {
+        localStorage.setItem('taquilla_web_agency', JSON.stringify(target));
+      } catch (_) {}
+    },
+    [assignedAgencies]
+  );
 
   // Compute active assigned systems
   const assignedSystems = React.useMemo(() => {
@@ -145,12 +200,23 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       try {
         const storedUser = localStorage.getItem('taquilla_web_user');
         const storedAgency = localStorage.getItem('taquilla_web_agency');
+        const storedAssignedAgencies = localStorage.getItem('taquilla_web_assigned_agencies');
         let parsedUser: UserSession | null = null;
         let parsedAgency: Agency | null = null;
 
         if (storedAgency) {
           parsedAgency = JSON.parse(storedAgency);
           if (isMounted) setAgency(parsedAgency);
+        }
+        if (storedAssignedAgencies) {
+          try {
+            const parsedList = JSON.parse(storedAssignedAgencies);
+            if (Array.isArray(parsedList) && isMounted) {
+              setAssignedAgencies(parsedList);
+            }
+          } catch (_) {}
+        } else if (parsedAgency && isMounted) {
+          setAssignedAgencies([parsedAgency]);
         }
         if (storedUser) {
           parsedUser = JSON.parse(storedUser);
@@ -171,29 +237,56 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           await fetchSystemCycle();
         }
 
-        // Auto-refresh agency profile in background
-        const agId = parsedAgency?.id || (parsedUser ? parsedUser.agencia_id : null);
-        if (agId && isMounted) {
+        // Auto-refresh agency profile (and multi-taquilla list) in background
+        const assignedIds = parseAgencyIdList(parsedUser?.agencias_asignadas, parsedAgency?.id || parsedUser?.agencia_id);
+        if (assignedIds.length > 1 && isMounted) {
           supabase
             .table('agencias')
             .select('*')
-            .eq('id', agId)
-            .maybeSingle()
+            .in('id', assignedIds)
             .then(({ data }: any) => {
-              if (data && isMounted) {
-                setAgency(data);
-                localStorage.setItem('taquilla_web_agency', JSON.stringify(data));
-                setUser((prev) => {
-                  if (!prev) return prev;
-                  const normalized = normalizeMasterAgencyRole(prev, data);
-                  if (normalized !== prev) {
-                    localStorage.setItem('taquilla_web_user', JSON.stringify(normalized));
-                  }
-                  return normalized;
-                });
+              if (Array.isArray(data) && data.length > 0 && isMounted) {
+                const ordered = assignedIds
+                  .map((id) => data.find((a: any) => Number(a.id) === id))
+                  .filter(Boolean) as Agency[];
+                const finalList = ordered.length > 0 ? ordered : (data as Agency[]);
+                setAssignedAgencies(finalList);
+                localStorage.setItem('taquilla_web_assigned_agencies', JSON.stringify(finalList));
+                const activeMatch =
+                  finalList.find((a) => String(a.id) === String(parsedAgency?.id)) || finalList[0];
+                if (activeMatch) {
+                  setAgency(activeMatch);
+                  localStorage.setItem('taquilla_web_agency', JSON.stringify(activeMatch));
+                }
               }
             })
-            .catch((e: any) => console.warn('Could not auto-refresh agency on mount:', e));
+            .catch((e: any) => console.warn('Could not refresh assigned agencies:', e));
+        } else {
+          const agId = parsedAgency?.id || (parsedUser ? parsedUser.agencia_id : null);
+          if (agId && !String(agId).startsWith('grp_') && String(agId) !== 'cobrador' && isMounted) {
+            supabase
+              .table('agencias')
+              .select('*')
+              .eq('id', agId)
+              .maybeSingle()
+              .then(({ data }: any) => {
+                if (data && isMounted) {
+                  setAgency(data);
+                  setAssignedAgencies([data]);
+                  localStorage.setItem('taquilla_web_agency', JSON.stringify(data));
+                  localStorage.setItem('taquilla_web_assigned_agencies', JSON.stringify([data]));
+                  setUser((prev) => {
+                    if (!prev) return prev;
+                    const normalized = normalizeMasterAgencyRole(prev, data);
+                    if (normalized !== prev) {
+                      localStorage.setItem('taquilla_web_user', JSON.stringify(normalized));
+                    }
+                    return normalized;
+                  });
+                }
+              })
+              .catch((e: any) => console.warn('Could not auto-refresh agency on mount:', e));
+          }
         }
       } catch (err) {
         console.error('Failed to restore session:', err);
@@ -263,12 +356,17 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       if (!userErr && usersData && usersData.length > 0) {
         for (const u of usersData) {
           if (String(u.clave || '').trim() === pClean) {
+            if (u.activo === false) {
+              return { success: false, message: 'Este usuario se encuentra inactivo. Contacte al Administrador.' };
+            }
+            const parsedAgIds = parseAgencyIdList(u.agencias_asignadas, u.agencia_id);
             matchedUser = {
               id: u.id,
               usuario: u.usuario,
               nombre: u.nombre_cajero || u.usuario,
               rol: (u.rol ? u.rol.toLowerCase() : 'cajero') as UserRole,
-              agencia_id: u.agencia_id,
+              agencia_id: u.agencia_id || parsedAgIds[0],
+              agencias_asignadas: parsedAgIds,
               terminal_id: u.terminal_id,
               user_id: u.user_id,
               activo: u.activo ?? true,
@@ -385,7 +483,25 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         return { success: false, message: 'Usuario o clave incorrectos.' };
       }
 
-      // Find Agency Details if not already matched
+      // Find Agency Details (and multi-taquilla agencies for supervisor_taquilla)
+      let resolvedAssignedAgencies: Agency[] = [];
+      if (matchedUser.rol === 'supervisor_taquilla') {
+        const assignedIds = parseAgencyIdList(matchedUser.agencias_asignadas, matchedUser.agencia_id);
+        if (assignedIds.length > 0) {
+          const { data: multiAg } = await supabase
+            .table('agencias')
+            .select('*')
+            .in('id', assignedIds);
+          if (Array.isArray(multiAg) && multiAg.length > 0) {
+            const ordered = assignedIds
+              .map((id) => multiAg.find((a: any) => Number(a.id) === id))
+              .filter(Boolean) as Agency[];
+            resolvedAssignedAgencies = ordered.length > 0 ? ordered : (multiAg as Agency[]);
+            matchedAgency = resolvedAssignedAgencies[0];
+          }
+        }
+      }
+
       if (!matchedAgency) {
         if (matchedUser.rol === 'cobrador') {
           matchedAgency = { id: 0, nombre_agencia: 'Ruta de Cobranza' };
@@ -422,6 +538,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         }
       }
 
+      if (resolvedAssignedAgencies.length === 0 && matchedAgency) {
+        resolvedAssignedAgencies = [matchedAgency];
+      }
+
       matchedUser = normalizeMasterAgencyRole(matchedUser, matchedAgency);
 
       clearMetricsCache();
@@ -429,8 +549,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setSystemCycle(activeCycle);
       setUser(matchedUser);
       setAgency(matchedAgency);
+      setAssignedAgencies(resolvedAssignedAgencies);
       localStorage.setItem('taquilla_web_user', JSON.stringify(matchedUser));
       localStorage.setItem('taquilla_web_agency', JSON.stringify(matchedAgency));
+      localStorage.setItem('taquilla_web_assigned_agencies', JSON.stringify(resolvedAssignedAgencies));
 
       return { success: true };
     } catch (err: unknown) {
@@ -446,9 +568,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     clearMetricsCache();
     setUser(null);
     setAgency(null);
+    setAssignedAgencies([]);
     setSystemCycle(null);
     localStorage.removeItem('taquilla_web_user');
     localStorage.removeItem('taquilla_web_agency');
+    localStorage.removeItem('taquilla_web_assigned_agencies');
     localStorage.removeItem('taquilla_web_system_cycle');
   };
 
@@ -457,6 +581,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       value={{
         user,
         agency,
+        assignedAgencies,
+        canAccessDailyCuadre,
+        switchActiveAgency,
         systemCycle,
         assignedSystems,
         assignedCurrencies,

@@ -21,6 +21,8 @@ const MainLayout: React.FC = () => {
         setCurrentTab('escaner');
       } else if (user.rol === 'grupo') {
         setCurrentTab('reporte');
+      } else if (user.rol === 'supervisor_taquilla') {
+        setCurrentTab('cuadre');
       } else {
         setCurrentTab('inicio');
       }
@@ -43,13 +45,13 @@ const MainLayout: React.FC = () => {
   }
 
   const isCashierModule = [
+    'cuadre',
     'inicio',
     'reporte',
     'historial',
     'gastos',
     'pagos',
-    'banco',
-    'cierre'
+    'banco'
   ].includes(currentTab);
 
   return (

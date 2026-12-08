@@ -1,4 +1,11 @@
-export type UserRole = 'cajero' | 'supervisor' | 'agencia' | 'cobrador' | 'admin' | 'grupo';
+export type UserRole = 'cajero' | 'supervisor' | 'supervisor_taquilla' | 'agencia' | 'cobrador' | 'admin' | 'grupo';
+
+export interface CuadreDiarioConfig {
+  tipos_transaccion: string[];
+  permitir_agencia_acceso: boolean;
+  fondos_iniciales: Record<string, number>;
+  denominaciones_por_moneda: Record<string, number[]>;
+}
 
 export interface UserSession {
   id: string | number;
@@ -6,6 +13,7 @@ export interface UserSession {
   nombre: string;
   rol: UserRole;
   agencia_id?: string | number;
+  agencias_asignadas?: number[];
   terminal_id?: string | number;
   user_id?: string | number;
   grupo_id?: number | string;
@@ -36,6 +44,8 @@ export interface Agency {
   saldo_inicial_bs?: number;
   saldo_inicial_usd?: number;
   saldo_inicial_cop?: number;
+  cuadre_diario_activo?: boolean;
+  cuadre_diario_config?: CuadreDiarioConfig | string | null;
   activo?: boolean;
 }
 

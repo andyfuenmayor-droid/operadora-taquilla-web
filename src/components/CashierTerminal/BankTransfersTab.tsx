@@ -80,7 +80,7 @@ export const BankTransfersTab: React.FC = () => {
   const { user, agency, systemCycle, assignedCurrencies, assignedSystems, isDayClosed } = useAuth();
   const agencyName = agency?.nombre_agencia || '';
   const userRole = (user?.rol || 'cajero').toLowerCase();
-  const isAgencia = userRole === 'agencia';
+  const isAgencia = userRole === 'agencia' || userRole === 'supervisor_taquilla';
   const isSupervisor = userRole === 'supervisor' || userRole === 'admin' || userRole === 'grupo';
 
   // Subtabs state
