@@ -3,7 +3,6 @@ import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../context/AuthContext';
 import type { Agency, CuadreDiarioConfig } from '../../types';
 import { formatMoney, getTodayDateString, normalizarMoneda } from '../../utils/formatters';
-import { getAgencyCommissionAndParticipation } from '../../utils/operationalDashboard';
 import {
   Calculator,
   Calendar,
@@ -305,27 +304,10 @@ export const DailyCuadreTab: React.FC = () => {
   const [ventaTurnoFilter, setVentaTurnoFilter] = useState<'TODOS' | 'MAÑANA' | 'TARDE'>('TODOS');
   const [ventaMonto, setVentaMonto] = useState<string>('');
   const [ventaComision, setVentaComision] = useState<string>('');
-  const [ventaComisionManual, setVentaComisionManual] = useState<boolean>(false);
   const [ventaPremios, setVentaPremios] = useState<string>('');
   const [ventaAnulaciones, setVentaAnulaciones] = useState<string>('');
   const [ventaTickets, setVentaTickets] = useState<string>('');
   const [ventaObs, setVentaObs] = useState<string>('');
-
-  const activeComPct = useMemo(() => {
-    if (!targetAgency) return 0;
-    const { comPct } = getAgencyCommissionAndParticipation(targetAgency, ventaSistema, selectedCurrency);
-    return Number.isFinite(comPct) && comPct > 0 ? comPct : 0;
-  }, [targetAgency, ventaSistema, selectedCurrency]);
-
-  useEffect(() => {
-    if (ventaComisionManual) return;
-    const m = parseFloat(ventaMonto);
-    if (!m || m <= 0 || activeComPct <= 0) {
-      setVentaComision('');
-      return;
-    }
-    setVentaComision((Math.round(m * (activeComPct / 100) * 100) / 100).toFixed(2));
-  }, [ventaMonto, activeComPct, ventaComisionManual]);
 
   useEffect(() => {
     if (!targetSystems.includes(ventaSistema)) {
@@ -805,7 +787,6 @@ export const DailyCuadreTab: React.FC = () => {
 
       setVentaMonto('');
       setVentaComision('');
-      setVentaComisionManual(false);
       setVentaPremios('');
       setVentaAnulaciones('');
       setVentaTickets('');
@@ -1666,10 +1647,7 @@ export const DailyCuadreTab: React.FC = () => {
                 <label className="block text-[11px] font-medium text-slate-600 dark:text-zinc-400 mb-1">Sistema *</label>
                 <select
                   value={ventaSistema}
-                  onChange={(e) => {
-                    setVentaSistema(e.target.value);
-                    setVentaComisionManual(false);
-                  }}
+                  onChange={(e) => setVentaSistema(e.target.value)}
                   className="w-full bg-white dark:bg-zinc-950 border border-slate-200/80 dark:border-white/10 rounded-xl px-3 py-2 text-xs font-semibold text-slate-900 dark:text-zinc-50"
                 >
                   {targetSystems.map((s) => (
@@ -1690,16 +1668,13 @@ export const DailyCuadreTab: React.FC = () => {
                   required
                   placeholder="0.00"
                   value={ventaMonto}
-                  onChange={(e) => {
-                    setVentaMonto(e.target.value);
-                    if (!e.target.value) setVentaComisionManual(false);
-                  }}
+                  onChange={(e) => setVentaMonto(e.target.value)}
                   className="w-full bg-white dark:bg-zinc-950 border border-slate-200/80 dark:border-white/10 rounded-xl px-3 py-2 text-xs font-mono font-bold text-slate-900 dark:text-zinc-50"
                 />
               </div>
               <div>
                 <label className="block text-[11px] font-medium text-slate-600 dark:text-zinc-400 mb-1">
-                  Comisión {activeComPct > 0 ? `(${activeComPct}%)` : `(${selectedCurrency})`}
+                  Comisión (opcional)
                 </label>
                 <input
                   type="number"
@@ -1707,10 +1682,7 @@ export const DailyCuadreTab: React.FC = () => {
                   min="0"
                   placeholder="0.00"
                   value={ventaComision}
-                  onChange={(e) => {
-                    setVentaComisionManual(true);
-                    setVentaComision(e.target.value);
-                  }}
+                  onChange={(e) => setVentaComision(e.target.value)}
                   className="w-full bg-white dark:bg-zinc-950 border border-slate-200/80 dark:border-white/10 rounded-xl px-3 py-2 text-xs font-mono text-slate-900 dark:text-zinc-50"
                 />
               </div>
