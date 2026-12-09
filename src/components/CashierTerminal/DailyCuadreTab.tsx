@@ -59,6 +59,8 @@ interface VentaCuadreRow {
   monto_venta: number;
   monto_anulaciones: number;
   cantidad_tickets: number;
+  turno?: string | null;
+  nombre_vendedor?: string | null;
   observacion?: string | null;
   registrado_por?: string | null;
   created_at?: string;
@@ -293,6 +295,11 @@ export const DailyCuadreTab: React.FC = () => {
   // Formularios
   const targetSystems = useMemo(() => getAgencySystems(targetAgency), [targetAgency]);
   const [ventaSistema, setVentaSistema] = useState<string>(targetSystems[0] || 'GENERAL');
+  const [ventaTurno, setVentaTurno] = useState<'MAÑANA' | 'TARDE'>(() =>
+    new Date().getHours() < 13 ? 'MAÑANA' : 'TARDE'
+  );
+  const [ventaVendedor, setVentaVendedor] = useState<string>('');
+  const [ventaTurnoFilter, setVentaTurnoFilter] = useState<'TODOS' | 'MAÑANA' | 'TARDE'>('TODOS');
   const [ventaMonto, setVentaMonto] = useState<string>('');
   const [ventaAnulaciones, setVentaAnulaciones] = useState<string>('');
   const [ventaTickets, setVentaTickets] = useState<string>('');
@@ -671,6 +678,28 @@ export const DailyCuadreTab: React.FC = () => {
     () => ventas.filter((v) => normalizarMoneda(v.moneda) === selectedCurrency),
     [ventas, selectedCurrency]
   );
+  const displayedVentas = useMemo(() => {
+    if (ventaTurnoFilter === 'TODOS') return filteredVentas;
+    return filteredVentas.filter(
+      (v) => String(v.turno || 'MAÑANA').trim().toUpperCase() === ventaTurnoFilter
+    );
+  }, [filteredVentas, ventaTurnoFilter]);
+  const displayedVentasNeto = useMemo(
+    () =>
+      displayedVentas.reduce(
+        (acc, v) => acc + (Number(v.monto_venta) || 0) - (Number(v.monto_anulaciones) || 0),
+        0
+      ),
+    [displayedVentas]
+  );
+  const vendedorSuggestions = useMemo(() => {
+    const set = new Set<string>();
+    ventas.forEach((v) => {
+      const name = String(v.nombre_vendedor || '').trim();
+      if (name) set.add(name);
+    });
+    return Array.from(set);
+  }, [ventas]);
   const filteredTx = useMemo(
     () => transacciones.filter((t) => normalizarMoneda(t.moneda) === selectedCurrency),
     [transacciones, selectedCurrency]
@@ -727,6 +756,8 @@ export const DailyCuadreTab: React.FC = () => {
         monto_venta: Math.round(mVenta * 100) / 100,
         monto_anulaciones: Math.round(mAnul * 100) / 100,
         cantidad_tickets: Math.max(0, cTkt),
+        turno: ventaTurno,
+        nombre_vendedor: ventaVendedor.trim() || null,
         observacion: ventaObs.trim() || null,
         registrado_por: actorName,
       });
@@ -736,7 +767,12 @@ export const DailyCuadreTab: React.FC = () => {
       setVentaAnulaciones('');
       setVentaTickets('');
       setVentaObs('');
-      setFeedback({ type: 'success', text: `Venta de ${ventaSistema} registrada en ${targetAgency.nombre_agencia}.` });
+      const turnoLabel = ventaTurno === 'TARDE' ? 'Tarde' : 'Mañana';
+      const vendTxt = ventaVendedor.trim() ? ` — Vendedor: ${ventaVendedor.trim()}` : '';
+      setFeedback({
+        type: 'success',
+        text: `Venta de ${ventaSistema} (Turno ${turnoLabel}${vendTxt}) registrada en ${targetAgency.nombre_agencia}.`,
+      });
       await loadDayData();
     } catch (err: any) {
       setFeedback({ type: 'error', text: err?.message || 'Error al registrar venta diaria.' });
@@ -1056,6 +1092,15 @@ export const DailyCuadreTab: React.FC = () => {
       })
       .join('');
 
+    const ventasDetalleLines = filteredVentas
+      .map((v) => {
+        const tLbl = String(v.turno || 'MAÑANA').toUpperCase() === 'TARDE' ? 'Tarde' : 'Mañana';
+        const vend = v.nombre_vendedor ? ` - ${v.nombre_vendedor}` : '';
+        const neto = (Number(v.monto_venta) || 0) - (Number(v.monto_anulaciones) || 0);
+        return `<tr><td>${v.sistema} (${tLbl}${vend})</td><td style="text-align:right">${formatMoney(neto, selectedCurrency)}</td></tr>`;
+      })
+      .join('');
+
     const html = `<!DOCTYPE html><html><head><meta charset="utf-8"/><title>Cuadre Diario ${scopeTitle} - ${fecha}</title>
       <style>
         body { font-family: 'Courier New', monospace; font-size: 12px; width: 300px; margin: 0 auto; padding: 12px; color: #111; }
@@ -1075,6 +1120,7 @@ export const DailyCuadreTab: React.FC = () => {
         <tr><td>Premios Pagados</td><td style="text-align:right">-${formatMoney(summaryMetrics.totalPremios, selectedCurrency)}</td></tr>
         <tr><td>Gastos Internos</td><td style="text-align:right">-${formatMoney(summaryMetrics.totalGastos, selectedCurrency)}</td></tr>
       </table>
+      ${ventasDetalleLines ? `<div class="sep"></div><div class="bold">VENTAS POR TURNO / VENDEDOR</div><table>${ventasDetalleLines}</table>` : ''}
       <div class="sep"></div>
       <div class="bold">CONTEO DE TRANSACCIONES (${summaryMetrics.totalTxCount} tx)</div>
       <table>${txLines}<tr class="bold"><td>Total Recaudado</td><td style="text-align:right">${formatMoney(summaryMetrics.totalRecaudado, selectedCurrency)}</td></tr></table>
@@ -1561,7 +1607,7 @@ export const DailyCuadreTab: React.FC = () => {
               )}
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
               <div>
                 <label className="block text-[11px] font-medium text-slate-600 dark:text-zinc-400 mb-1">Sistema *</label>
                 <select
@@ -1575,6 +1621,37 @@ export const DailyCuadreTab: React.FC = () => {
                     </option>
                   ))}
                 </select>
+              </div>
+              <div>
+                <label className="block text-[11px] font-medium text-slate-600 dark:text-zinc-400 mb-1">Turno *</label>
+                <select
+                  value={ventaTurno}
+                  onChange={(e) => setVentaTurno(e.target.value as 'MAÑANA' | 'TARDE')}
+                  className="w-full bg-white dark:bg-zinc-950 border border-slate-200/80 dark:border-white/10 rounded-xl px-3 py-2 text-xs font-semibold text-slate-900 dark:text-zinc-50"
+                >
+                  <option value="MAÑANA">Mañana</option>
+                  <option value="TARDE">Tarde</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-[11px] font-medium text-slate-600 dark:text-zinc-400 mb-1">
+                  Nombre del Vendedor
+                </label>
+                <input
+                  type="text"
+                  list="cuadre-vendedores-list"
+                  placeholder="Ej: María Gómez"
+                  value={ventaVendedor}
+                  onChange={(e) => setVentaVendedor(e.target.value)}
+                  className="w-full bg-white dark:bg-zinc-950 border border-slate-200/80 dark:border-white/10 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-zinc-50"
+                />
+                {vendedorSuggestions.length > 0 && (
+                  <datalist id="cuadre-vendedores-list">
+                    {vendedorSuggestions.map((name) => (
+                      <option key={name} value={name} />
+                    ))}
+                  </datalist>
+                )}
               </div>
               <div>
                 <label className="block text-[11px] font-medium text-slate-600 dark:text-zinc-400 mb-1">
@@ -1591,6 +1668,9 @@ export const DailyCuadreTab: React.FC = () => {
                   className="w-full bg-white dark:bg-zinc-950 border border-slate-200/80 dark:border-white/10 rounded-xl px-3 py-2 text-xs font-mono font-bold text-slate-900 dark:text-zinc-50"
                 />
               </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end">
               <div>
                 <label className="block text-[11px] font-medium text-slate-600 dark:text-zinc-400 mb-1">
                   Anulaciones (opcional)
@@ -1620,37 +1700,54 @@ export const DailyCuadreTab: React.FC = () => {
               </div>
               <div>
                 <label className="block text-[11px] font-medium text-slate-600 dark:text-zinc-400 mb-1">
-                  Nota / Turno
+                  Nota (opcional)
                 </label>
                 <input
                   type="text"
-                  placeholder="Ej: Turno mañana"
+                  placeholder="Ej: Cierre parcial, observación..."
                   value={ventaObs}
                   onChange={(e) => setVentaObs(e.target.value)}
                   className="w-full bg-white dark:bg-zinc-950 border border-slate-200/80 dark:border-white/10 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-zinc-50"
                 />
               </div>
-            </div>
-
-            <div className="flex justify-end">
-              <button
-                type="submit"
-                disabled={saving || isTargetClosed}
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold shadow-xs cursor-pointer disabled:opacity-50"
-              >
-                <Save className="w-3.5 h-3.5" />
-                <span>Registrar Venta Diaria</span>
-              </button>
+              <div className="flex justify-end">
+                <button
+                  type="submit"
+                  disabled={saving || isTargetClosed}
+                  className="w-full inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold shadow-xs cursor-pointer disabled:opacity-50"
+                >
+                  <Save className="w-3.5 h-3.5" />
+                  <span>Registrar Venta Diaria</span>
+                </button>
+              </div>
             </div>
           </form>
 
           <div className="bg-white dark:bg-zinc-900/70 border border-slate-200/80 dark:border-white/10 rounded-2xl overflow-hidden shadow-xs">
-            <div className="p-4 border-b border-slate-200/80 dark:border-white/10 flex items-center justify-between">
-              <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-900 dark:text-zinc-50">
-                Ventas Cargadas del {fecha} ({filteredVentas.length})
-              </h4>
+            <div className="p-4 border-b border-slate-200/80 dark:border-white/10 flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-3">
+                <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-900 dark:text-zinc-50">
+                  Ventas Cargadas del {fecha} ({displayedVentas.length})
+                </h4>
+                <div className="inline-flex items-center rounded-lg bg-slate-100 dark:bg-zinc-800 p-0.5 border border-slate-200/80 dark:border-white/10">
+                  {(['TODOS', 'MAÑANA', 'TARDE'] as const).map((t) => (
+                    <button
+                      key={t}
+                      type="button"
+                      onClick={() => setVentaTurnoFilter(t)}
+                      className={`px-2 py-0.5 rounded-md text-[10px] font-semibold transition-all cursor-pointer ${
+                        ventaTurnoFilter === t
+                          ? 'bg-indigo-600 text-white shadow-xs'
+                          : 'text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-zinc-100'
+                      }`}
+                    >
+                      {t === 'TODOS' ? 'Todos' : t === 'MAÑANA' ? 'Mañana' : 'Tarde'}
+                    </button>
+                  ))}
+                </div>
+              </div>
               <span className="font-mono text-xs font-bold text-slate-900 dark:text-zinc-50">
-                Neto: {formatMoney(summaryMetrics.ventasNetas, selectedCurrency)}
+                Neto: {formatMoney(displayedVentasNeto, selectedCurrency)}
               </span>
             </div>
             <div className="overflow-x-auto">
@@ -1659,6 +1756,8 @@ export const DailyCuadreTab: React.FC = () => {
                   <tr className="bg-slate-50/80 dark:bg-zinc-950/60 border-b border-slate-200/80 dark:border-white/10 text-[11px] uppercase font-semibold tracking-wider text-slate-500 dark:text-zinc-400">
                     {isConsolidatedMode && <th className="py-3 px-4">Taquilla</th>}
                     <th className="py-3 px-4">Sistema</th>
+                    <th className="py-3 px-3 text-center">Turno</th>
+                    <th className="py-3 px-3">Vendedor</th>
                     <th className="py-3 px-3 text-right">Venta Bruta</th>
                     <th className="py-3 px-3 text-right">Anulaciones</th>
                     <th className="py-3 px-3 text-right">Venta Neta</th>
@@ -1668,40 +1767,57 @@ export const DailyCuadreTab: React.FC = () => {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 dark:divide-white/5">
-                  {filteredVentas.length === 0 ? (
+                  {displayedVentas.length === 0 ? (
                     <tr>
-                      <td colSpan={isConsolidatedMode ? 8 : 7} className="py-8 text-center text-slate-500 dark:text-zinc-400">
-                        Sin ventas diarias cargadas para {selectedCurrency} en esta fecha.
+                      <td colSpan={isConsolidatedMode ? 10 : 9} className="py-8 text-center text-slate-500 dark:text-zinc-400">
+                        Sin ventas diarias cargadas para {selectedCurrency} en esta fecha{ventaTurnoFilter !== 'TODOS' ? ` (Turno ${ventaTurnoFilter === 'MAÑANA' ? 'Mañana' : 'Tarde'})` : ''}.
                       </td>
                     </tr>
                   ) : (
-                    filteredVentas.map((v) => (
-                      <tr key={v.id} className="hover:bg-slate-50/80 dark:hover:bg-white/[0.03]">
-                        {isConsolidatedMode && <td className="py-3 px-4 font-semibold">{v.agencia}</td>}
-                        <td className="py-3 px-4 font-semibold text-slate-900 dark:text-zinc-50">{v.sistema}</td>
-                        <td className="py-3 px-3 text-right font-mono tabular-nums">
-                          {formatMoney(Number(v.monto_venta), selectedCurrency)}
-                        </td>
-                        <td className="py-3 px-3 text-right font-mono tabular-nums text-rose-600 dark:text-rose-400">
-                          {Number(v.monto_anulaciones) > 0 ? `-${formatMoney(Number(v.monto_anulaciones), selectedCurrency)}` : '—'}
-                        </td>
-                        <td className="py-3 px-3 text-right font-mono tabular-nums font-bold">
-                          {formatMoney(Number(v.monto_venta) - Number(v.monto_anulaciones || 0), selectedCurrency)}
-                        </td>
-                        <td className="py-3 px-3 text-center font-mono">{v.cantidad_tickets || 0}</td>
-                        <td className="py-3 px-4 text-slate-500 dark:text-zinc-400">{v.observacion || '—'}</td>
-                        <td className="py-3 px-3 text-center">
-                          <button
-                            type="button"
-                            onClick={() => handleDeleteVenta(v)}
-                            className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-500/10 cursor-pointer"
-                            title="Eliminar"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
-                        </td>
-                      </tr>
-                    ))
+                    displayedVentas.map((v) => {
+                      const isTarde = String(v.turno || 'MAÑANA').trim().toUpperCase() === 'TARDE';
+                      return (
+                        <tr key={v.id} className="hover:bg-slate-50/80 dark:hover:bg-white/[0.03]">
+                          {isConsolidatedMode && <td className="py-3 px-4 font-semibold">{v.agencia}</td>}
+                          <td className="py-3 px-4 font-semibold text-slate-900 dark:text-zinc-50">{v.sistema}</td>
+                          <td className="py-3 px-3 text-center">
+                            <span
+                              className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold border ${
+                                isTarde
+                                  ? 'bg-indigo-50 dark:bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border-indigo-200 dark:border-indigo-500/30'
+                                  : 'bg-amber-50 dark:bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-500/30'
+                              }`}
+                            >
+                              {isTarde ? 'Tarde' : 'Mañana'}
+                            </span>
+                          </td>
+                          <td className="py-3 px-3 font-medium text-slate-700 dark:text-zinc-200">
+                            {v.nombre_vendedor || '—'}
+                          </td>
+                          <td className="py-3 px-3 text-right font-mono tabular-nums">
+                            {formatMoney(Number(v.monto_venta), selectedCurrency)}
+                          </td>
+                          <td className="py-3 px-3 text-right font-mono tabular-nums text-rose-600 dark:text-rose-400">
+                            {Number(v.monto_anulaciones) > 0 ? `-${formatMoney(Number(v.monto_anulaciones), selectedCurrency)}` : '—'}
+                          </td>
+                          <td className="py-3 px-3 text-right font-mono tabular-nums font-bold">
+                            {formatMoney(Number(v.monto_venta) - Number(v.monto_anulaciones || 0), selectedCurrency)}
+                          </td>
+                          <td className="py-3 px-3 text-center font-mono">{v.cantidad_tickets || 0}</td>
+                          <td className="py-3 px-4 text-slate-500 dark:text-zinc-400">{v.observacion || '—'}</td>
+                          <td className="py-3 px-3 text-center">
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteVenta(v)}
+                              className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-500/10 cursor-pointer"
+                              title="Eliminar"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </td>
+                        </tr>
+                      );
+                    })
                   )}
                 </tbody>
               </table>
