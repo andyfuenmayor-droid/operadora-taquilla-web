@@ -3,6 +3,7 @@ import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../context/AuthContext';
 import type { Agency, CuadreDiarioConfig } from '../../types';
 import { formatMoney, getTodayDateString, normalizarMoneda } from '../../utils/formatters';
+import { getAgencyCommissionAndParticipation } from '../../utils/operationalDashboard';
 import {
   Calculator,
   Calendar,
@@ -57,6 +58,8 @@ interface VentaCuadreRow {
   sistema: string;
   moneda: string;
   monto_venta: number;
+  monto_comision?: number;
+  monto_premios?: number;
   monto_anulaciones: number;
   cantidad_tickets: number;
   turno?: string | null;
@@ -301,9 +304,28 @@ export const DailyCuadreTab: React.FC = () => {
   const [ventaVendedor, setVentaVendedor] = useState<string>('');
   const [ventaTurnoFilter, setVentaTurnoFilter] = useState<'TODOS' | 'MAÑANA' | 'TARDE'>('TODOS');
   const [ventaMonto, setVentaMonto] = useState<string>('');
+  const [ventaComision, setVentaComision] = useState<string>('');
+  const [ventaComisionManual, setVentaComisionManual] = useState<boolean>(false);
+  const [ventaPremios, setVentaPremios] = useState<string>('');
   const [ventaAnulaciones, setVentaAnulaciones] = useState<string>('');
   const [ventaTickets, setVentaTickets] = useState<string>('');
   const [ventaObs, setVentaObs] = useState<string>('');
+
+  const activeComPct = useMemo(() => {
+    if (!targetAgency) return 0;
+    const { comPct } = getAgencyCommissionAndParticipation(targetAgency, ventaSistema, selectedCurrency);
+    return Number.isFinite(comPct) && comPct > 0 ? comPct : 0;
+  }, [targetAgency, ventaSistema, selectedCurrency]);
+
+  useEffect(() => {
+    if (ventaComisionManual) return;
+    const m = parseFloat(ventaMonto);
+    if (!m || m <= 0 || activeComPct <= 0) {
+      setVentaComision('');
+      return;
+    }
+    setVentaComision((Math.round(m * (activeComPct / 100) * 100) / 100).toFixed(2));
+  }, [ventaMonto, activeComPct, ventaComisionManual]);
 
   useEffect(() => {
     if (!targetSystems.includes(ventaSistema)) {
@@ -476,9 +498,12 @@ export const DailyCuadreTab: React.FC = () => {
         (v) => v.agencia.trim().toUpperCase() === agUpper && normalizarMoneda(v.moneda) === monUpper
       );
       const totalVentaBruta = agVentas.reduce((s, r) => s + (Number(r.monto_venta) || 0), 0);
+      const totalComisionVentas = agVentas.reduce((s, r) => s + (Number(r.monto_comision) || 0), 0);
+      const totalPremiosVentas = agVentas.reduce((s, r) => s + (Number(r.monto_premios) || 0), 0);
       const totalAnulaciones = agVentas.reduce((s, r) => s + (Number(r.monto_anulaciones) || 0), 0);
       const totalTickets = agVentas.reduce((s, r) => s + (Number(r.cantidad_tickets) || 0), 0);
-      const ventasNetas = Math.round((totalVentaBruta - totalAnulaciones) * 100) / 100;
+      const ventasNetas =
+        Math.round((totalVentaBruta - totalAnulaciones - totalComisionVentas - totalPremiosVentas) * 100) / 100;
 
       const agTx = transacciones.filter(
         (t) => t.agencia.trim().toUpperCase() === agUpper && normalizarMoneda(t.moneda) === monUpper
@@ -552,6 +577,8 @@ export const DailyCuadreTab: React.FC = () => {
         agenciaId: ag.id,
         estado: j?.estado || 'ABIERTA',
         totalVentaBruta,
+        totalComisionVentas,
+        totalPremiosVentas,
         totalAnulaciones,
         totalTickets,
         ventasNetas,
@@ -607,6 +634,8 @@ export const DailyCuadreTab: React.FC = () => {
 
     const acc = {
       totalVentaBruta: 0,
+      totalComisionVentas: 0,
+      totalPremiosVentas: 0,
       totalAnulaciones: 0,
       totalTickets: 0,
       ventasNetas: 0,
@@ -633,6 +662,8 @@ export const DailyCuadreTab: React.FC = () => {
 
     perAgencyMetrics.forEach((m) => {
       acc.totalVentaBruta += m.totalVentaBruta;
+      acc.totalComisionVentas += m.totalComisionVentas;
+      acc.totalPremiosVentas += m.totalPremiosVentas;
       acc.totalAnulaciones += m.totalAnulaciones;
       acc.totalTickets += m.totalTickets;
       acc.ventasNetas += m.ventasNetas;
@@ -687,7 +718,12 @@ export const DailyCuadreTab: React.FC = () => {
   const displayedVentasNeto = useMemo(
     () =>
       displayedVentas.reduce(
-        (acc, v) => acc + (Number(v.monto_venta) || 0) - (Number(v.monto_anulaciones) || 0),
+        (acc, v) =>
+          acc +
+          (Number(v.monto_venta) || 0) -
+          (Number(v.monto_anulaciones) || 0) -
+          (Number(v.monto_comision) || 0) -
+          (Number(v.monto_premios) || 0),
         0
       ),
     [displayedVentas]
@@ -734,6 +770,8 @@ export const DailyCuadreTab: React.FC = () => {
       return;
     }
     const mVenta = parseFloat(ventaMonto);
+    const mComision = parseFloat(ventaComision) || 0;
+    const mPremios = parseFloat(ventaPremios) || 0;
     const mAnul = parseFloat(ventaAnulaciones) || 0;
     const cTkt = parseInt(ventaTickets, 10) || 0;
     if (!mVenta || mVenta <= 0) {
@@ -754,7 +792,9 @@ export const DailyCuadreTab: React.FC = () => {
         sistema: ventaSistema,
         moneda: selectedCurrency,
         monto_venta: Math.round(mVenta * 100) / 100,
-        monto_anulaciones: Math.round(mAnul * 100) / 100,
+        monto_comision: Math.round(Math.max(0, mComision) * 100) / 100,
+        monto_premios: Math.round(Math.max(0, mPremios) * 100) / 100,
+        monto_anulaciones: Math.round(Math.max(0, mAnul) * 100) / 100,
         cantidad_tickets: Math.max(0, cTkt),
         turno: ventaTurno,
         nombre_vendedor: ventaVendedor.trim() || null,
@@ -764,6 +804,9 @@ export const DailyCuadreTab: React.FC = () => {
       if (error) throw error;
 
       setVentaMonto('');
+      setVentaComision('');
+      setVentaComisionManual(false);
+      setVentaPremios('');
       setVentaAnulaciones('');
       setVentaTickets('');
       setVentaObs('');
@@ -1096,7 +1139,11 @@ export const DailyCuadreTab: React.FC = () => {
       .map((v) => {
         const tLbl = String(v.turno || 'MAÑANA').toUpperCase() === 'TARDE' ? 'Tarde' : 'Mañana';
         const vend = v.nombre_vendedor ? ` - ${v.nombre_vendedor}` : '';
-        const neto = (Number(v.monto_venta) || 0) - (Number(v.monto_anulaciones) || 0);
+        const neto =
+          (Number(v.monto_venta) || 0) -
+          (Number(v.monto_anulaciones) || 0) -
+          (Number(v.monto_comision) || 0) -
+          (Number(v.monto_premios) || 0);
         return `<tr><td>${v.sistema} (${tLbl}${vend})</td><td style="text-align:right">${formatMoney(neto, selectedCurrency)}</td></tr>`;
       })
       .join('');
@@ -1116,8 +1163,11 @@ export const DailyCuadreTab: React.FC = () => {
       <div style="text-align:center">Supervisor: ${actorName}</div>
       <div class="sep"></div>
       <table>
-        <tr class="bold"><td>Ventas Netas (${summaryMetrics.totalTickets} tkt)</td><td style="text-align:right">${formatMoney(summaryMetrics.ventasNetas, selectedCurrency)}</td></tr>
-        <tr><td>Premios Pagados</td><td style="text-align:right">-${formatMoney(summaryMetrics.totalPremios, selectedCurrency)}</td></tr>
+        <tr><td>Venta Bruta (${summaryMetrics.totalTickets} tkt)</td><td style="text-align:right">${formatMoney(summaryMetrics.totalVentaBruta, selectedCurrency)}</td></tr>
+        ${summaryMetrics.totalComisionVentas > 0 ? `<tr><td>(-) Comisión Ventas</td><td style="text-align:right">-${formatMoney(summaryMetrics.totalComisionVentas, selectedCurrency)}</td></tr>` : ''}
+        ${summaryMetrics.totalPremiosVentas > 0 ? `<tr><td>(-) Premios Ventas</td><td style="text-align:right">-${formatMoney(summaryMetrics.totalPremiosVentas, selectedCurrency)}</td></tr>` : ''}
+        <tr class="bold"><td>Ventas Netas</td><td style="text-align:right">${formatMoney(summaryMetrics.ventasNetas, selectedCurrency)}</td></tr>
+        <tr><td>Premios Pagados (Caja)</td><td style="text-align:right">-${formatMoney(summaryMetrics.totalPremios, selectedCurrency)}</td></tr>
         <tr><td>Gastos Internos</td><td style="text-align:right">-${formatMoney(summaryMetrics.totalGastos, selectedCurrency)}</td></tr>
       </table>
       ${ventasDetalleLines ? `<div class="sep"></div><div class="bold">VENTAS POR TURNO / VENDEDOR</div><table>${ventasDetalleLines}</table>` : ''}
@@ -1381,11 +1431,15 @@ export const DailyCuadreTab: React.FC = () => {
           <div className="text-2xl font-bold font-mono tabular-nums tracking-tight text-slate-900 dark:text-zinc-50 mt-2">
             {formatMoney(summaryMetrics.ventasNetas, selectedCurrency)}
           </div>
-          <div className="text-[11px] text-slate-500 dark:text-zinc-400 mt-1.5 flex items-center justify-between">
+          <div className="text-[11px] text-slate-500 dark:text-zinc-400 mt-1.5 flex flex-wrap items-center justify-between gap-1">
             <span>{filteredVentas.length} cargas &bull; {summaryMetrics.totalTickets} tkt</span>
-            {summaryMetrics.totalAnulaciones > 0 && (
+            {(summaryMetrics.totalComisionVentas > 0 || summaryMetrics.totalPremiosVentas > 0) ? (
+              <span className="font-mono text-[10px]">
+                Com: {formatMoney(summaryMetrics.totalComisionVentas, selectedCurrency)} &bull; Prem: {formatMoney(summaryMetrics.totalPremiosVentas, selectedCurrency)}
+              </span>
+            ) : summaryMetrics.totalAnulaciones > 0 ? (
               <span className="font-mono text-rose-500">Anul: -{formatMoney(summaryMetrics.totalAnulaciones, selectedCurrency)}</span>
-            )}
+            ) : null}
           </div>
         </div>
 
@@ -1607,12 +1661,15 @@ export const DailyCuadreTab: React.FC = () => {
               )}
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
               <div>
                 <label className="block text-[11px] font-medium text-slate-600 dark:text-zinc-400 mb-1">Sistema *</label>
                 <select
                   value={ventaSistema}
-                  onChange={(e) => setVentaSistema(e.target.value)}
+                  onChange={(e) => {
+                    setVentaSistema(e.target.value);
+                    setVentaComisionManual(false);
+                  }}
                   className="w-full bg-white dark:bg-zinc-950 border border-slate-200/80 dark:border-white/10 rounded-xl px-3 py-2 text-xs font-semibold text-slate-900 dark:text-zinc-50"
                 >
                   {targetSystems.map((s) => (
@@ -1621,6 +1678,55 @@ export const DailyCuadreTab: React.FC = () => {
                     </option>
                   ))}
                 </select>
+              </div>
+              <div>
+                <label className="block text-[11px] font-medium text-slate-600 dark:text-zinc-400 mb-1">
+                  Venta ({selectedCurrency}) *
+                </label>
+                <input
+                  type="number"
+                  step="0.01"
+                  min="0.01"
+                  required
+                  placeholder="0.00"
+                  value={ventaMonto}
+                  onChange={(e) => {
+                    setVentaMonto(e.target.value);
+                    if (!e.target.value) setVentaComisionManual(false);
+                  }}
+                  className="w-full bg-white dark:bg-zinc-950 border border-slate-200/80 dark:border-white/10 rounded-xl px-3 py-2 text-xs font-mono font-bold text-slate-900 dark:text-zinc-50"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] font-medium text-slate-600 dark:text-zinc-400 mb-1">
+                  Comisión {activeComPct > 0 ? `(${activeComPct}%)` : `(${selectedCurrency})`}
+                </label>
+                <input
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  placeholder="0.00"
+                  value={ventaComision}
+                  onChange={(e) => {
+                    setVentaComisionManual(true);
+                    setVentaComision(e.target.value);
+                  }}
+                  className="w-full bg-white dark:bg-zinc-950 border border-slate-200/80 dark:border-white/10 rounded-xl px-3 py-2 text-xs font-mono text-slate-900 dark:text-zinc-50"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] font-medium text-slate-600 dark:text-zinc-400 mb-1">
+                  Premios ({selectedCurrency})
+                </label>
+                <input
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  placeholder="0.00"
+                  value={ventaPremios}
+                  onChange={(e) => setVentaPremios(e.target.value)}
+                  className="w-full bg-white dark:bg-zinc-950 border border-slate-200/80 dark:border-white/10 rounded-xl px-3 py-2 text-xs font-mono text-slate-900 dark:text-zinc-50"
+                />
               </div>
               <div>
                 <label className="block text-[11px] font-medium text-slate-600 dark:text-zinc-400 mb-1">Turno *</label>
@@ -1652,21 +1758,6 @@ export const DailyCuadreTab: React.FC = () => {
                     ))}
                   </datalist>
                 )}
-              </div>
-              <div>
-                <label className="block text-[11px] font-medium text-slate-600 dark:text-zinc-400 mb-1">
-                  Monto Venta ({selectedCurrency}) *
-                </label>
-                <input
-                  type="number"
-                  step="0.01"
-                  min="0.01"
-                  required
-                  placeholder="0.00"
-                  value={ventaMonto}
-                  onChange={(e) => setVentaMonto(e.target.value)}
-                  className="w-full bg-white dark:bg-zinc-950 border border-slate-200/80 dark:border-white/10 rounded-xl px-3 py-2 text-xs font-mono font-bold text-slate-900 dark:text-zinc-50"
-                />
               </div>
             </div>
 
@@ -1754,33 +1845,55 @@ export const DailyCuadreTab: React.FC = () => {
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
                   <tr className="bg-slate-50/80 dark:bg-zinc-950/60 border-b border-slate-200/80 dark:border-white/10 text-[11px] uppercase font-semibold tracking-wider text-slate-500 dark:text-zinc-400">
-                    {isConsolidatedMode && <th className="py-3 px-4">Taquilla</th>}
-                    <th className="py-3 px-4">Sistema</th>
-                    <th className="py-3 px-3 text-center">Turno</th>
-                    <th className="py-3 px-3">Vendedor</th>
-                    <th className="py-3 px-3 text-right">Venta Bruta</th>
-                    <th className="py-3 px-3 text-right">Anulaciones</th>
-                    <th className="py-3 px-3 text-right">Venta Neta</th>
-                    <th className="py-3 px-3 text-center">Tickets</th>
-                    <th className="py-3 px-4">Nota</th>
-                    <th className="py-3 px-3 text-center">Acción</th>
+                    {isConsolidatedMode && <th className="py-3 px-3">Taquilla</th>}
+                    <th className="py-3 px-3">Sistema</th>
+                    <th className="py-3 px-2.5 text-right">Venta</th>
+                    <th className="py-3 px-2.5 text-right">Comisión</th>
+                    <th className="py-3 px-2.5 text-right">Premios</th>
+                    <th className="py-3 px-2.5 text-right">Anul.</th>
+                    <th className="py-3 px-2.5 text-right">Neto</th>
+                    <th className="py-3 px-2.5 text-center">Turno</th>
+                    <th className="py-3 px-2.5">Vendedor</th>
+                    <th className="py-3 px-2 text-center">Tkt</th>
+                    <th className="py-3 px-3">Nota</th>
+                    <th className="py-3 px-2.5 text-center">Acción</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 dark:divide-white/5">
                   {displayedVentas.length === 0 ? (
                     <tr>
-                      <td colSpan={isConsolidatedMode ? 10 : 9} className="py-8 text-center text-slate-500 dark:text-zinc-400">
+                      <td colSpan={isConsolidatedMode ? 12 : 11} className="py-8 text-center text-slate-500 dark:text-zinc-400">
                         Sin ventas diarias cargadas para {selectedCurrency} en esta fecha{ventaTurnoFilter !== 'TODOS' ? ` (Turno ${ventaTurnoFilter === 'MAÑANA' ? 'Mañana' : 'Tarde'})` : ''}.
                       </td>
                     </tr>
                   ) : (
                     displayedVentas.map((v) => {
                       const isTarde = String(v.turno || 'MAÑANA').trim().toUpperCase() === 'TARDE';
+                      const vVenta = Number(v.monto_venta) || 0;
+                      const vCom = Number(v.monto_comision) || 0;
+                      const vPrem = Number(v.monto_premios) || 0;
+                      const vAnul = Number(v.monto_anulaciones) || 0;
+                      const vNeto = Math.round((vVenta - vAnul - vCom - vPrem) * 100) / 100;
                       return (
                         <tr key={v.id} className="hover:bg-slate-50/80 dark:hover:bg-white/[0.03]">
-                          {isConsolidatedMode && <td className="py-3 px-4 font-semibold">{v.agencia}</td>}
-                          <td className="py-3 px-4 font-semibold text-slate-900 dark:text-zinc-50">{v.sistema}</td>
-                          <td className="py-3 px-3 text-center">
+                          {isConsolidatedMode && <td className="py-3 px-3 font-semibold">{v.agencia}</td>}
+                          <td className="py-3 px-3 font-semibold text-slate-900 dark:text-zinc-50">{v.sistema}</td>
+                          <td className="py-3 px-2.5 text-right font-mono tabular-nums">
+                            {formatMoney(vVenta, selectedCurrency)}
+                          </td>
+                          <td className="py-3 px-2.5 text-right font-mono tabular-nums text-indigo-600 dark:text-indigo-400">
+                            {vCom > 0 ? formatMoney(vCom, selectedCurrency) : '—'}
+                          </td>
+                          <td className="py-3 px-2.5 text-right font-mono tabular-nums text-rose-600 dark:text-rose-400">
+                            {vPrem > 0 ? `-${formatMoney(vPrem, selectedCurrency)}` : '—'}
+                          </td>
+                          <td className="py-3 px-2.5 text-right font-mono tabular-nums text-rose-600 dark:text-rose-400">
+                            {vAnul > 0 ? `-${formatMoney(vAnul, selectedCurrency)}` : '—'}
+                          </td>
+                          <td className="py-3 px-2.5 text-right font-mono tabular-nums font-bold">
+                            {formatMoney(vNeto, selectedCurrency)}
+                          </td>
+                          <td className="py-3 px-2.5 text-center">
                             <span
                               className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold border ${
                                 isTarde
@@ -1791,21 +1904,12 @@ export const DailyCuadreTab: React.FC = () => {
                               {isTarde ? 'Tarde' : 'Mañana'}
                             </span>
                           </td>
-                          <td className="py-3 px-3 font-medium text-slate-700 dark:text-zinc-200">
+                          <td className="py-3 px-2.5 font-medium text-slate-700 dark:text-zinc-200">
                             {v.nombre_vendedor || '—'}
                           </td>
-                          <td className="py-3 px-3 text-right font-mono tabular-nums">
-                            {formatMoney(Number(v.monto_venta), selectedCurrency)}
-                          </td>
-                          <td className="py-3 px-3 text-right font-mono tabular-nums text-rose-600 dark:text-rose-400">
-                            {Number(v.monto_anulaciones) > 0 ? `-${formatMoney(Number(v.monto_anulaciones), selectedCurrency)}` : '—'}
-                          </td>
-                          <td className="py-3 px-3 text-right font-mono tabular-nums font-bold">
-                            {formatMoney(Number(v.monto_venta) - Number(v.monto_anulaciones || 0), selectedCurrency)}
-                          </td>
-                          <td className="py-3 px-3 text-center font-mono">{v.cantidad_tickets || 0}</td>
-                          <td className="py-3 px-4 text-slate-500 dark:text-zinc-400">{v.observacion || '—'}</td>
-                          <td className="py-3 px-3 text-center">
+                          <td className="py-3 px-2 text-center font-mono">{v.cantidad_tickets || 0}</td>
+                          <td className="py-3 px-3 text-slate-500 dark:text-zinc-400">{v.observacion || '—'}</td>
+                          <td className="py-3 px-2.5 text-center">
                             <button
                               type="button"
                               onClick={() => handleDeleteVenta(v)}
